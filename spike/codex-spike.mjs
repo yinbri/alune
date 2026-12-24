@@ -47,7 +47,7 @@ const end = c => { srv.close(); child.stdin.end(); setTimeout(() => process.exit
 setTimeout(() => { console.log('TIMEOUT', err.slice(-1500)); end(1) }, 540000).unref()
 try {
   const t0 = performance.now()
-  await call('initialize', { clientInfo: { name: 'league_companion', title: 'League Companion', version: '0.0.1' }, capabilities: { experimentalApi: true } })
+  await call('initialize', { clientInfo: { name: 'league_companion', title: 'Alune', version: '0.0.1' }, capabilities: { experimentalApi: true } })
   child.stdin.write(JSON.stringify({ method: 'initialized' }) + '\n')
   console.log('process start', s(performance.now() - t0))
   const acct = await call('account/read', { refreshToken: false })

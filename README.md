@@ -1,0 +1,92 @@
+<div align="center">
+  <img src="src/renderer/public/minion.png" width="88" alt="Alune's pixel minion">
+  <h1>Alune</h1>
+  <p><strong>A guiding voice on the Rift.</strong></p>
+  <p>Ask about your lane, check your next buy, and review your last game<br>with an AI desktop companion for League of Legends.</p>
+  <p>
+    <img alt="Windows" src="https://img.shields.io/badge/Windows-Desktop-83C5FF?style=flat-square">
+    <img alt="AI powered by Codex" src="https://img.shields.io/badge/AI-Codex-C4ACFF?style=flat-square">
+    <img alt="Electron" src="https://img.shields.io/badge/Electron-252634?style=flat-square&amp;logo=electron&amp;logoColor=9FE6F4">
+    <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-252634?style=flat-square&amp;logo=typescript&amp;logoColor=83C5FF">
+  </p>
+  <p><a href="#screenshots">Screenshots</a> · <a href="#quick-start">Quick start</a> · <a href="#overlay-shortcuts">Overlay shortcuts</a> · <a href="#development">Development</a></p>
+</div>
+
+![Alune showing Ahri’s runes, lane matchups and an answer about playing against Zed](docs/screenshots/champion-asked.png)
+
+## From draft to post-game
+
+| | Ask Alune | What you can check |
+|:--|:--|:--|
+| ⚔️ **Champ select** | How do I play Ahri into Zed? | Compare the lane win rate with Ahri’s average, check sample sizes and import a build. |
+| 🛒 **In game** | Can I afford to recall before Baron? | Check your unspent gold, both teams’ items and the objective timer in the overlay. |
+| 📈 **After a game** | Am I farming better on Ahri lately? | Review recent matches, compare CS per minute and see which champions you win with most. |
+
+## Screenshots
+
+Select a screenshot to open it at full size. These captures use sample player data and scripted chat responses.
+
+| [![Champ select showing Ahri against Zed](docs/screenshots/draft.png)](docs/screenshots/draft.png) | [![Live game showing objective timers and both teams](docs/screenshots/live.png)](docs/screenshots/live.png) |
+|:---:|:---:|
+| **Champ select** · Lane opponent and build paths | **Live game** · Team stats and objectives |
+| [![Mid lane tier list with win and ban rates](docs/screenshots/tier-list-dark.png)](docs/screenshots/tier-list-dark.png) | [![Home screen with recent games and strongest picks](docs/screenshots/home.png)](docs/screenshots/home.png) |
+| **Tier list** · Filter by role and compare picks | **Home** · Recent form and strongest picks |
+
+## Quick start
+
+Use Windows with [Git](https://git-scm.com/), [Node.js](https://nodejs.org/) 22.12+ and npm. Run these commands in PowerShell.
+
+```powershell
+git clone https://github.com/yinbri/alune.git
+cd alune
+npm ci
+```
+
+For AI chat, install the Codex CLI and sign in. Skip this step if you're already signed in to Codex on this computer.
+
+```powershell
+npm install -g @openai/codex
+codex login
+```
+
+Open the League client, then start Alune from the repository folder.
+
+```powershell
+npm run dev
+```
+
+> [!TIP]
+> Alune looks for League in `C:\Riot Games\League of Legends`. If you installed it elsewhere, set `$env:LEAGUE_DIR = 'D:\Games\League of Legends'` to your folder before starting Alune.
+
+## Overlay shortcuts
+
+Set League to **Borderless** and turn on **In-game overlay** in the sidebar. During a match, hold <kbd>Ctrl</kbd> + <kbd>Shift</kbd> and press a key below.
+
+| Key | Action | Key | Action |
+|:---:|:---|:---:|:---|
+| <kbd>1</kbd> | Check your gold value | <kbd>2</kbd> | Ask what to buy next |
+| <kbd>3</kbd> | Assess a fight | <kbd>4</kbd> | Plan the next minute |
+| <kbd>Space</kbd> | Type a question | <kbd>H</kbd> | Hide or show the overlay |
+
+## Data and controls
+
+- **Game data** comes from the local League client and Live Client Data API. Alune also uses Riot Data Dragon for game assets and OP.GG for statistics and linked profiles.
+- **Chat** uses your Codex account. Questions and relevant game context can be sent to Codex. Alune stores conversation history and cached data locally in `~/.league-companion`.
+- **Imports** run only when you click an import button. Rune imports replace previous `Companion: ` pages and select the new page. Item imports update `LeagueCompanion.json` for that champion.
+
+## Development
+
+The [Electron main process](src/main) handles League, Codex and SQLite. The [React interface](src/renderer/src) communicates with it through the [preload bridge](src/preload). Patch-specific rules live in [knowledge](knowledge).
+
+| Command | Purpose |
+|---|---|
+| `npm run typecheck` | Check TypeScript |
+| `npm test` | Run the default test suite |
+| `npm run build` | Compile the desktop app into `out/` |
+| `npm start` | Launch the compiled app |
+
+Found a bug? [Open an issue](https://github.com/yinbri/alune/issues/new) with the steps to reproduce it and the League patch. Remove account details from screenshots and logs.
+
+---
+
+Alune is an independent fan project. It is not endorsed by Riot Games. League of Legends is a trademark of Riot Games, Inc.

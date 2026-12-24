@@ -63,7 +63,7 @@ export class CodexProvider implements AiProvider {
     readline.createInterface({ input: child.stdout! }).on('line', (l) => this.receive(l))
 
     try {
-      await this.call('initialize', { clientInfo: { name: 'league_companion', title: 'League Companion', version: '0.1.0' }, capabilities: { experimentalApi: false } })
+      await this.call('initialize', { clientInfo: { name: 'league_companion', title: 'Alune', version: '0.1.0' }, capabilities: { experimentalApi: false } })
       this.write({ method: 'initialized' })
       this.yourTools = Object.keys((await this.call('config/read', {})).config.mcp_servers ?? {})
       await this.refreshAccount()
