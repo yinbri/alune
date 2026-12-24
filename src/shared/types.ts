@@ -20,6 +20,7 @@ export interface MatchupCard extends Meta {
   enemy: Icon
   /** Your win rate in this exact matchup. Null when OP.GG has no sample. */
   headToHead: Rate | null
+  /** OP.GG's own lane tip. Often badly worded, so only the AI reads it. */
   tip: string | null
   builds: ItemSet[]
 }

@@ -32,7 +32,7 @@
 body { margin: 0; background: var(--side); color: var(--text); }
 /* Windows paints the sidebar and top bar, tinted by the wallpaper. */
 .glass body { background: none; }
-p, h1, h2, h3, h4, ul, fieldset, blockquote { margin: 0; }
+p, h1, h2, h3, h4, ul, fieldset { margin: 0; }
 p { text-wrap: pretty; }
 h1, h2, h3 { font-weight: 500; letter-spacing: -.02em; text-wrap: balance; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -269,7 +269,6 @@ tr.you td { background: var(--raised); } tr.you td:first-child { box-shadow: ins
 .fill.above { background: var(--text); border-radius: 0 4px 4px 0; transform-origin: left; }
 .fill.below { background: var(--line-strong); border-radius: 4px 0 0 4px; transform-origin: right; }
 .small-sample { white-space: nowrap; font-style: normal; color: var(--text); text-decoration: underline dotted; text-underline-offset: 3px; }
-blockquote { padding: 2px 0 2px 16px; border-left: 2px solid var(--text); }
 .set { display: flex; align-items: center; gap: 12px; }
 .set > :last-child { text-align: right; }
 .set-label { width: 60px; flex: none; color: var(--muted); font-size: .8125rem; }

@@ -77,7 +77,7 @@ function Versus({ c, all, enemy, onEnemy }: { c: ChampionPage; all: ChampionRow[
     <section className="versus-pick" ref={box}>
       <div className="card"><header><h3>Matchup</h3>
         <select value={enemy} aria-label="Enemy champion" onChange={(e) => onEnemy(e.target.value)}><option value="">Pick an enemy</option>{all.filter((x) => x.name !== c.champion.name).map((x) => <option key={x.name}>{x.name}</option>)}</select></header>
-        {!enemy && <p className="muted">Pick who you’re against to see the win rate, a tip and the build that works into them.</p>}
+        {!enemy && <p className="muted">Pick who you’re against to see the win rate and the build that works into them.</p>}
         {enemy && loading && <p className="muted">Loading {enemy}…</p>}
         {error && <Failed error={error} retry={retry} />}
       </div>

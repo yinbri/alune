@@ -54,7 +54,6 @@ function Matchup({ c }: { c: MatchupCard }) {
         <Img of={c.enemy} size={72} />
       </div>
       {c.you.games > 0 && <p className="muted">{c.you.name} overall in this role: {pct(c.you.winRate)}</p>}
-      {c.tip && <blockquote>{c.tip}</blockquote>}
       {c.builds.length > 0 && <><h4>Core items in this matchup</h4>{c.builds.map((b, i) => <Set key={i} set={b} />)}</>}
     </Frame>
   )

@@ -29,7 +29,7 @@ export function createTools(cards: Cards, dd: DataDragon, show: (card: Card) => 
       }),
     tool('show_game', 'During a live game, draws both teams side by side: item gold, levels, kills, objectives and who is dead.', 'Comparing teams',
       z.object({}), async () => { const g = game(); return draw({ type: 'game', time: g.time, yours: g.yours, enemy: g.enemy }) }),
-    tool('show_matchup', 'Draws a head-to-head lane matchup card: win rate with sample size, a tip, and builds that work in it.', 'Checking the matchup',
+    tool('show_matchup', 'Draws a head-to-head lane matchup card: win rate with sample size, and builds that work in it. Also returns a rough lane tip that the player can\'t see.', 'Checking the matchup',
       z.object({ champion, opponent: champion, role }), async (a) => draw(await cards.matchup(a.champion, a.opponent, a.role))),
     tool('show_champions', 'Draws a comparison of 2 to 6 champions in one role: win, pick and ban rates.', 'Comparing champions',
       z.object({ champions: z.array(champion).min(2).max(6), role }), async (a) => draw(await cards.champions(a.champions, a.role))),
