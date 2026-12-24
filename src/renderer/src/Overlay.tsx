@@ -30,14 +30,14 @@ const OBJECTIVES: Record<string, string> = { Dragon: dragon, 'Elder Dragon': eld
 const ICONS: IconName[] = ['coin', 'bag', 'swords', 'flag']
 const QUICK = ['Worth', 'Buy', 'Fight', 'Plan']
 
-/** Tells the app where the buttons are, so every other click reaches the game. */
+/** Tells the app where the buttons are, so every other click reaches the game. An answer too long to fit counts too, so it can be scrolled. */
 function useButtons(hud: React.RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const el = hud.current
     if (!el) return
     let last = ''
     const tell = () => {
-      const at = [...el.querySelectorAll('[data-press]')].map((b) => { const r = b.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })
+      const at = [...el.querySelectorAll('[data-press], .hud-chat')].filter((b) => b.matches('[data-press]') || b.scrollHeight > b.clientHeight + 1).map((b) => { const r = b.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })
       const now = JSON.stringify(at)
       if (now !== last) { last = now; void api.overlayButtons(at) }
     }
@@ -76,8 +76,10 @@ export function Overlay() {
   const [ai, setAi] = useState<AiStatus>({ state: 'starting' })
   const [pictures, setPictures] = useState<Record<string, Picture>>({})
   const [draft, setDraft] = useState('')
-  /** The chat opens for an answer and closes by itself, unless you opened it. Only then does it take clicks and scrolling. */
+  /** The chat opens for an answer and closes by itself, unless you opened it. */
   const [chat, setChat] = useState<'closed' | 'answer' | 'kept'>('closed')
+  /** When you last scrolled or clicked in the chat. It stays open while you read. */
+  const [readAt, setReadAt] = useState(0)
   const input = useRef<HTMLInputElement>(null)
   const hud = useRef<HTMLDivElement>(null)
   const { messages, status } = useChat(state.conversationId)
@@ -98,7 +100,7 @@ export function Overlay() {
     if (status !== null || state.typing) return
     const t = setTimeout(() => setChat((c) => (c === 'answer' ? 'closed' : c)), KEEP_ANSWER)
     return () => clearTimeout(t)
-  }, [messages, status, state.typing])
+  }, [messages, status, state.typing, readAt])
   useButtons(hud)
 
   if (!game) return null
@@ -130,7 +132,7 @@ export function Overlay() {
       <header className="hud-bar" data-press {...drag} title="Drag to move">
         {face}<b className="time">{clock(time)}</b>
         <span className="kda">{you.kills}/{you.deaths}/{you.assists}</span>
-        <button className={chat === 'kept' ? 'on' : ''} aria-pressed={chat === 'kept'} onClick={() => { if (chat !== 'kept') return setChat('kept'); setChat('closed'); if (state.typing) void api.overlayAct('done') }} aria-label="Chat" title={chat === 'kept' ? 'Close the chat' : open ? 'Keep the chat open, so you can scroll and click in it' : 'Open the chat'}><Icon name="chat" /></button>
+        <button className={chat === 'kept' ? 'on' : ''} aria-pressed={chat === 'kept'} onClick={() => { if (chat !== 'kept') return setChat('kept'); setChat('closed'); if (state.typing) void api.overlayAct('done') }} aria-label="Chat" title={chat === 'kept' ? 'Close the chat' : open ? 'Keep the chat open' : 'Open the chat'}><Icon name="chat" /></button>
         <button onClick={() => void api.overlayAct('mini')} aria-label="Minimize" title="Minimize"><Icon name="minus" /></button>
         <button onClick={() => void api.overlayAct('hide')} aria-label="Hide" title={key('Hide') ? `Hide. ${key('Hide')} brings it back` : 'Hide'} disabled={!key('Hide')}><Icon name="close" /></button>
       </header>
@@ -148,7 +150,7 @@ export function Overlay() {
         {game.objectives.length > 0 && <div className="nexts">{game.objectives.slice(0, 3).map((o) => <Next key={o.name} o={o} now={time} />)}</div>}
       </section>
       {open && (
-        <section className="hud-chat" ref={follow} data-press={chat === 'kept' ? '' : undefined}>
+        <section className="hud-chat" ref={follow} data-press={chat === 'kept' ? '' : undefined} onWheel={() => setReadAt(Date.now())} onPointerDown={() => setReadAt(Date.now())}>
           {!messages.length && status === null && <p className="muted">Ask about this game: a fight, your next item, or what you’re worth.</p>}
           {messages.map((m, i) => (
             <div key={`${state.conversationId}-${i}`} className={`msg ${m.role} ${status !== null && i >= messages.length - 2 ? 'live' : ''}`}>
