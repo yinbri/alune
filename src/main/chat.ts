@@ -1,4 +1,4 @@
-import type { Card, ChatEvent, Message, Speed, View } from '../shared/types'
+import type { Card, ChatEvent, Message, View } from '../shared/types'
 import type { AiProvider } from './ai/provider'
 import type { Store } from './store'
 import { describe } from './tools/cards'
@@ -28,7 +28,7 @@ export class Chat {
     this.emit({ conversationId: this.current.id, type: 'data', name, data })
   }
 
-  async ask(id: string, text: string, speed: Speed, view?: View): Promise<void> {
+  async ask(id: string, text: string, view?: View): Promise<void> {
     if (this.current) throw new Error('Still answering the last question.')
     if (this.ai.status.state !== 'ready') throw new Error('Codex is not ready yet.')
     const history = transcript(this.store.messages(id))
@@ -40,7 +40,7 @@ export class Chat {
     let error: string | undefined
     try {
       const context = await this.context(view)
-      await this.ai.send({ threadId: this.store.threadId(id), history, text: context ? `${context}\n\nQUESTION: ${text}` : text, speed }, (t) => this.store.setThread(id, t), (e) => {
+      await this.ai.send({ threadId: this.store.threadId(id), history, text: context ? `${context}\n\nQUESTION: ${text}` : text }, (t) => this.store.setThread(id, t), (e) => {
         if (e.type === 'done') { error = e.error; return }
         if (e.type === 'text') {
           const last = turn.message.parts.at(-1)

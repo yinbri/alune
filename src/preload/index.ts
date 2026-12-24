@@ -7,9 +7,10 @@ const on = (channel: string) => (cb: (data: any) => void) => {
   return () => { ipcRenderer.off(channel, listener) }
 }
 const api: CompanionApi = {
+  chooseModel: (choice) => ipcRenderer.invoke('choose-model', choice),
   aiStatus: () => ipcRenderer.invoke('ai-status'),
   reconnect: () => ipcRenderer.invoke('reconnect'),
-  ask: (id, text, speed, view) => ipcRenderer.invoke('ask', id, text, speed, view),
+  ask: (id, text, view) => ipcRenderer.invoke('ask', id, text, view),
   stop: () => ipcRenderer.invoke('stop'),
   conversations: () => ipcRenderer.invoke('conversations'),
   messages: (id) => ipcRenderer.invoke('messages', id),

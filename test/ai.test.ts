@@ -46,7 +46,7 @@ async function worker(n: number) {
   const tools = createTools(new Cards(dd, new Opgg(store, dd)), dd, (c) => cards.push(c), () => ({ game: live, rulesPatch: publicPatch(knowledge.rules.patch) }), { text: async () => 'No games yet.', current: async () => player }, (f) => { facts[f.name] = f.data })
   const server = await startToolServer(tools)
   const patch = publicPatch(await dd.patch())
-  const ai = new CodexProvider({ workspace: path.join(dir, 'workspace'), tools: server, toolStatus: () => undefined, instructions: () => instructions(knowledge.text(), patch), onStatus: () => {} })
+  const ai = new CodexProvider({ workspace: path.join(dir, 'workspace'), tools: server, toolStatus: () => undefined, instructions: () => instructions(knowledge.text(), patch), onStatus: () => {}, choice: { load: () => (process.env.MODEL ? JSON.parse(process.env.MODEL) : null), save: () => {} } })
   await ai.start()
   if (ai.status.state !== 'ready') throw new Error(`Codex: ${ai.status.state} ${ai.status.detail ?? ''}`)
   const gold = new Map((await dd.items()).map((i) => [i.id, i.gold]))
@@ -59,7 +59,7 @@ async function worker(n: number) {
     let error: string | undefined
     let first = 0
     const start = Date.now()
-    await ai.send({ threadId: null, history: '', text: live ? `${gameText(live)}\n\nQUESTION: ${q.q}` : q.q, speed: 'fast' }, () => {}, (e) => {
+    await ai.send({ threadId: null, history: '', text: live ? `${gameText(live)}\n\nQUESTION: ${q.q}` : q.q }, () => {}, (e) => {
       if (e.type === 'text') { first ||= Date.now() - start; text += e.delta }
       if (e.type === 'done') error = e.error
     })
