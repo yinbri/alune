@@ -13,7 +13,7 @@
   <p><a href="#screenshots">Screenshots</a> · <a href="#quick-start">Quick start</a> · <a href="#overlay-shortcuts">Overlay shortcuts</a> · <a href="#development">Development</a></p>
 </div>
 
-![Alune showing Ahri’s runes, lane matchups and an answer about playing against Zed](docs/screenshots/champion-asked.png)
+![Alune Home in dark mode with a fictional player profile, recent games and strongest picks](docs/screenshots/home-dark.png)
 
 ## From draft to post-game
 
@@ -24,6 +24,8 @@
 | 📈 **After a game** | Am I farming better on Ahri lately? | Review recent matches, compare CS per minute and see which champions you win with most. |
 
 ## Screenshots
+
+![Alune showing Ahri’s runes, lane matchups and an answer about playing against Zed](docs/screenshots/champion-asked.png)
 
 Select a screenshot to open it at full size. These captures use sample player data and scripted chat responses.
 
