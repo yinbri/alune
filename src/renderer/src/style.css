@@ -307,7 +307,7 @@ del { color: var(--muted); } ins { text-decoration: none; font-weight: 500; }
 .mascot { overflow: visible; flex: none; }
 .px-H { fill: #3f6df2; } .px-h { fill: #86a6ff; } .px-D { fill: #2b4fc4; } .px-G { fill: #f2c14e; } .px-b { fill: #cfdcff; } .px-c { fill: #a9beff; }
 .px-E { fill: #14204a; } .px-S { fill: #8a5a3c; } .px-O { fill: #5cc8ff; } .px-o { fill: #dff5ff; } .px-L, .px-R { fill: #a9beff; }
-.m-eyes { transform-origin: 0 13px; }
+.m-eyes { transform-box: fill-box; transform-origin: bottom; }
 .asleep .m-eyes { transform: scaleY(.5); }
 .asleep .m-orb { opacity: .35; }
 @media (prefers-reduced-motion: no-preference) {

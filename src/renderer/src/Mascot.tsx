@@ -2,7 +2,55 @@
  * The app's mascot: an original pixel creature dressed as a lane caster.
  * Each letter is one pixel. Colors are set by class in style.css.
  */
-const PIXELS = [
+const caster = [
+  '..O.....................',
+  '.OoO.......HHHHHH.......',
+  'OOoOO.....HhHHHHHH......',
+  '.OoO.....HhHHHHHHHH.....',
+  '..G.....HHbbbbbbbbHH....',
+  '..S....HHbbbbbbbbbbH....',
+  '..S....HHbbEbbbbEbbH....',
+  '..S....HHbbEbbbbEbbH....',
+  '..S....HHbbEbbbbEbbH....',
+  '..S.....HbbbbbbbbbbH....',
+  '..S.....DHbbbbbbbbD.....',
+  '..S....HGGDDDDDDGGH.ccc.',
+  '.bbbHHHHHHGGGGGGHHHcbbc.',
+  '.bbb..HHHHHbbbbHHHcbbbc.',
+  '..S....HHHHHbbHHHHcbcbc.',
+  '..S....DDDDDDDDDDDcbcbc.',
+  '..S...HHHHHhhHHHHHcbbbc.',
+  '..S..HHHHHhhhhHHHHHccc..',
+  '..S..DDDDDhhhhDDDDDD....',
+  '.......LLL....RRR.......',
+  '.......LLL....RRR.......',
+]
+
+const clawd = [
+  '........................',
+  '.....................OO.',
+  '....................OooO',
+  '....HHHHHHHHHHHHHH..OooO',
+  '....HHhhHHHHHHHHHH...OO.',
+  '....HHHHHHHHHHHHHH....G.',
+  '....HHbbbbbbbbbbHH....S.',
+  '....HHbbEbbbbEbbHH....S.',
+  '....HHbbEbbbbEbbHH....S.',
+  '....HHbbEbbbbEbbHH....S.',
+  '....HHbbbbbbbbbbHH....S.',
+  '..HHHHHHHHHHHHHHHHHH..S.',
+  '..HHHHHHHHHHHHHHHHHHbbb.',
+  '..bbHHHHHHGGHHHHHH..bbb.',
+  '..bbHHHHHHHHHHHHHH....S.',
+  '....DDDDDDDDDDDDDD....S.',
+  '....LL..RR..LL..RR....S.',
+  '....LL..RR..LL..RR....S.',
+  '....LL..RR..LL..RR....S.',
+  '........................',
+  '........................',
+]
+
+const original = [
   '..........HH............',
   '.........HHHH........OO.',
   '.........HhHHH......OooO',
@@ -29,20 +77,22 @@ const PIXELS = [
 const PARTS = { body: 'HhGbcDE', orb: 'Oo', staff: 'S', eyes: 'E', left: 'L', right: 'R' }
 
 /** Joins neighbouring pixels of one color into a single rectangle. */
-function runs(letters: string) {
+function runs(pixels: string[], letters: string) {
   const out: { key: string; x: number; y: number; width: number; letter: string }[] = []
-  PIXELS.forEach((row, y) => {
+  pixels.forEach((row, y) => {
     for (const m of row.matchAll(/(.)\1*/g)) if (letters.includes(m[1]!)) out.push({ key: `${m.index}-${y}`, x: m.index, y, width: m[0].length, letter: m[1]! })
   })
   return out
 }
-const SHAPES = Object.entries(PARTS).map(([name, letters]) => ({ name, runs: runs(letters) }))
+const shapes = (pixels: string[]) => Object.entries(PARTS).map(([name, letters]) => ({ name, runs: runs(pixels, letters) }))
+
+const sprites = { caster: shapes(caster), clawd: shapes(clawd), original: shapes(original) }
 
 export type Mood = 'idle' | 'thinking' | 'asleep'
 
-export const Mascot = ({ mood = 'idle', size = 96 }: { mood?: Mood; size?: number }) => (
+export const Mascot = ({ mood = 'idle', size = 96, variant = 'caster' }: { mood?: Mood; size?: number; variant?: keyof typeof sprites }) => (
   <svg className={`mascot ${mood}`} viewBox="0 0 24 21" width={size} height={(size * 21) / 24} shapeRendering="crispEdges" aria-hidden="true">
-    {SHAPES.map((s) => (
+    {sprites[variant].map((s) => (
       <g key={s.name} className={`m-${s.name}`}>{s.runs.map((r) => <rect key={r.key} className={`px-${s.name === 'body' && r.letter === 'E' ? 'b' : r.letter}`} x={r.x} y={r.y} width={r.width} height={1} />)}</g>
     ))}
   </svg>
