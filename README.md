@@ -4,6 +4,7 @@
   <p><strong>A guiding voice on the Rift.</strong></p>
   <p>Ask about your lane, check your next buy, and review your last game<br>with an AI desktop companion for League of Legends.</p>
   <p>
+    <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/License-MIT-92E6C4?style=flat-square"></a>
     <img alt="Windows" src="https://img.shields.io/badge/Windows-Desktop-83C5FF?style=flat-square">
     <img alt="AI powered by Codex" src="https://img.shields.io/badge/AI-Codex-C4ACFF?style=flat-square">
     <img alt="Electron" src="https://img.shields.io/badge/Electron-252634?style=flat-square&amp;logo=electron&amp;logoColor=9FE6F4">
@@ -87,6 +88,8 @@ The [Electron main process](src/main) handles League, Codex and SQLite. The [Rea
 
 Found a bug? [Open an issue](https://github.com/yinbri/alune/issues/new) with the steps to reproduce it and the League patch. Remove account details from screenshots and logs.
 
----
+## License
+
+Alune's original code is available under the [MIT License](LICENSE). Third-party artwork, game assets and data remain subject to their respective owners’ terms.
 
 Alune is an independent fan project. It is not endorsed by Riot Games. League of Legends is a trademark of Riot Games, Inc.
