@@ -7,3 +7,12 @@ spike/work/
 *.sqlite*
 *.log
 design/references/
+
+# Never commit keys, logins or local data
+.env
+.env.*
+*.pem
+*.key
+auth.json
+lockfile
+*.lnk
