@@ -1,0 +1,204 @@
+import type { ReactNode } from 'react'
+import type { BuildCard, Card, ChampionsCard, GameCard, Icon, ItemsCard, ItemSet, MatchupCard, OptionsCard, Rate, Role, RunePage, TeamState, TierListCard, WorthCard } from '../../../shared/types'
+
+export const pct = (n: number, digits = 1) => `${(n * 100).toFixed(digits)}%`
+/** Pick and ban rates come rounded to whole percents. */
+export const share = (n: number) => (n < 0.005 ? '<1%' : pct(n, 0))
+export const TierMark = ({ tier }: { tier: number }) => <span className={`tier-mark t${tier}`}>{tier === 0 ? 'OP' : tier}</span>
+export const count = (n: number) => n.toLocaleString('en-US')
+export const ROLE: Record<Role, string> = { top: 'Top', jungle: 'Jungle', mid: 'Mid', adc: 'Bot', support: 'Support' }
+export const SMALL_SAMPLE = 500
+
+export const Img = ({ of, size = 32 }: { of: Icon; size?: number }) => <img src={of.icon} alt={of.name} title={of.name} width={size} height={size} />
+export const Games = ({ games }: { games: number }) => (
+  <span className="muted">{count(games)} games{games < SMALL_SAMPLE && <> · <em className="small-sample">small sample</em></>}</span>
+)
+
+/** Bar that grows left or right from an even 50%. The scale covers 40% to 60%. */
+export function WinBar({ rate, label }: { rate: { winRate: number; games?: number }; label: string }) {
+  const over = rate.games === undefined ? '' : ` over ${count(rate.games)} games`
+  const off = Math.max(-1, Math.min(1, (rate.winRate - 0.5) / 0.1))
+  return (
+    <div className="winbar" role="img" aria-label={`${label}: ${pct(rate.winRate)} win rate${over}`} title={`${label}: ${pct(rate.winRate, 2)}${over}. Middle line is 50%, edges are 40% and 60%.`}>
+      <span className={off < 0 ? 'fill below' : 'fill above'} style={{ width: `${Math.abs(off) * 50}%`, [off < 0 ? 'right' : 'left']: '50%' }} />
+    </div>
+  )
+}
+
+const Frame = ({ title, side, meta, children }: { title: ReactNode; side?: string; meta?: { patch: string; source: string }; children: ReactNode }) => (
+  <section className="card">
+    <header><h3>{title}</h3>{side && <span className="side">{side}</span>}</header>
+    {children}
+    {meta && <footer>Patch {meta.patch} · {meta.source}</footer>}
+  </section>
+)
+
+const Set = ({ set, label }: { set: ItemSet; label?: string }) => (
+  <div className="set">
+    {label !== undefined && <span className="set-label">{label}</span>}
+    <span className="icons">{set.items.map((i, n) => <Img key={n} of={i} />)}</span>
+    <span className="set-stats"><b>{pct(set.winRate)}</b> <Games games={set.games} /></span>
+  </div>
+)
+
+function Matchup({ c }: { c: MatchupCard }) {
+  const h = c.headToHead
+  return (
+    <Frame title={`${c.you.name} vs ${c.enemy.name}`} side={ROLE[c.role]} meta={c}>
+      <div className="versus">
+        <Img of={c.you} size={72} />
+        <div className="versus-mid">
+          {h ? <><strong className="hero">{pct(h.winRate)}</strong><span className="muted">{c.you.name} win rate</span><WinBar rate={h} label={`${c.you.name} into ${c.enemy.name}`} /><Games games={h.games} /></>
+            : <span className="muted">OP.GG has no games for this matchup.</span>}
+        </div>
+        <Img of={c.enemy} size={72} />
+      </div>
+      {c.you.games > 0 && <p className="muted">{c.you.name} overall in this role: {pct(c.you.winRate)}</p>}
+      {c.tip && <blockquote>{c.tip}</blockquote>}
+      {c.builds.length > 0 && <><h4>Core items in this matchup</h4>{c.builds.map((b, i) => <Set key={i} set={b} />)}</>}
+    </Frame>
+  )
+}
+
+function Table({ c, title }: { c: ChampionsCard | TierListCard; title: string }) {
+  return (
+    <Frame title={title} side={ROLE[c.role]} meta={c}>
+      <table>
+        <thead><tr><th>Champion</th><th className="wide">Win rate</th><th>Pick</th><th>Ban</th><th>Tier</th></tr></thead>
+        <tbody>
+          {c.rows.map((r) => (
+            <tr key={r.name}>
+              <td><span className="champ"><Img of={r} size={28} />{r.name}</span></td>
+              <td><span className="rate"><b>{pct(r.winRate)}</b><WinBar rate={r} label={r.name} /></span></td>
+              <td>{share(r.pickRate)}</td><td>{share(r.banRate)}</td><td><TierMark tier={r.tier} /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Frame>
+  )
+}
+
+/** Both rune trees as they look in the client: what to take is lit, the rest is dimmed. */
+const Runes = ({ page }: { page: RunePage }) => (
+  <div className="rune-page">
+    {page.trees.map((t, n) => (
+      <div key={t.name}><b className="champ"><img src={t.icon} alt="" width={22} height={22} />{t.name}</b>
+        {t.rows.map((row, i) => <div key={i} className={n === 0 && i === 0 ? 'rune-row keystones' : 'rune-row'}>{row.map((r) => <img key={r.name} src={r.icon} className={r.on ? 'on' : ''} alt={r.on ? r.name : ''} title={r.name} width={32} height={32} />)}</div>)}
+        {n === 1 && page.shards.length > 0 && <div className="shards">{page.shards.map((row, i) => <div key={i} className="rune-row">{row.map((r, k) => <img key={k} src={r.icon} className={r.on ? 'on' : ''} alt={r.on ? r.name : ''} title={r.name} width={22} height={22} />)}</div>)}</div>}
+      </div>
+    ))}
+  </div>
+)
+
+/** Which ability to level at each level. */
+const SkillPath = ({ order }: { order: string[] }) => (
+  <div className="skill-path" role="img" aria-label={`Level order: ${order.join(', ')}`}>
+    {['Q', 'W', 'E', 'R'].map((k) => <div key={k}><b>{k}</b>{order.map((o, i) => <span key={i} className={o === k ? 'on' : ''}>{o === k && i + 1}</span>)}</div>)}
+  </div>
+)
+
+const Build = ({ c }: { c: BuildCard }) => (
+  <Frame title={<span className="champ"><Img of={c.champion} size={36} />{c.champion.name}{c.against && ` into ${c.against.name}`}</span>} side={ROLE[c.role]} meta={c}>
+    {c.runes && <div className="runes"><h4>Runes</h4>{c.runes.page ? <Runes page={c.runes.page} /> : <p><b>{c.runes.names[0]}</b> · {c.runes.names.slice(1).join(' · ')}</p>}<p className="muted">{c.runes.primary} + {c.runes.secondary} · {pct(c.runes.winRate)} · <Games games={c.runes.games} /></p></div>}
+    {c.skillOrder.length > 0 && <div className="skills"><h4>Skills</h4><p><b>Max</b> {c.skillOrder.join(' → ')}</p>{c.skillPath && <><SkillPath order={c.skillPath.order} /><p className="muted">Most common order in <Games games={c.skillPath.games} /></p></>}</div>}
+    {c.spells && c.spells.icons.length > 0 && <><h4>Spells</h4><Set set={{ ...c.spells, items: c.spells.icons, pickRate: 0 }} /></>}
+    <h4>Items</h4>
+    {c.starter && <Set set={c.starter} label="Start" />}
+    {c.boots && <Set set={c.boots} label="Boots" />}
+    {c.core.map((s, i) => <Set key={i} set={s} label={i ? '' : 'Core'} />)}
+    {c.later.map((l) => (
+      <div className="set" key={l.slot}><span className="set-label">{l.slot}</span>
+        <span className="later">{l.options.map((o, i) => <span key={i} title={`${count(o.games)} games`}>{o.items.map((x, n) => <Img key={n} of={x} size={28} />)} {o.games < SMALL_SAMPLE ? <em className="muted">{count(o.games)} games</em> : pct(o.winRate, 0)}</span>)}</span>
+      </div>
+    ))}
+    {c.later.length > 0 && <p className="muted">Later items look stronger because only games that last, often won ones, reach them.</p>}
+  </Frame>
+)
+
+const Items = ({ c }: { c: ItemsCard }) => (
+  <Frame title={c.items.length > 1 ? 'Item comparison' : c.items[0]?.name} meta={c}>
+    <div className="items">
+      {c.items.map((i) => (
+        <article key={i.name}><span className="champ"><Img of={i} size={40} /><span><b>{i.name}</b><br /><span className="muted">{count(i.gold)} gold</span></span></span>
+          <ul>{i.stats.map((s) => <li key={s}>{s}</li>)}</ul>{i.effects && <p className="muted">{i.effects}</p>}</article>
+      ))}
+    </div>
+  </Frame>
+)
+
+const Options = ({ c }: { c: OptionsCard }) => (
+  <Frame title={c.title}>
+    <div className="items">
+      {c.options.map((o) => (
+        <article key={o.name}><b>{o.name}</b><p>{o.when}</p><p><span className="tag">+ Upside</span> {o.upside}</p><p><span className="tag">− Downside</span> {o.downside}</p></article>
+      ))}
+    </div>
+  </Frame>
+)
+
+export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+const LEANING: Record<WorthCard['worth']['leaning'], string> = {
+  high: 'Your team is ahead, so probably near the top of the range.', low: "Your team isn't ahead, so your bounty is probably held back.",
+  unclear: 'The teams are close, so it could be either end.', 'exact-ish': 'You have no paid bounty right now.',
+}
+
+const WorthView = ({ c }: { c: WorthCard }) => (
+  <Frame title="What you’re worth" side={`at ${clock(c.time)}`}>
+    <div><strong className="hero">{c.worth.low === c.worth.high ? `about ${count(c.worth.low)}` : `${count(c.worth.low)} to ${count(c.worth.high)}`}</strong> <span className="muted">gold for killing you</span></div>
+    <p>{LEANING[c.worth.leaning]}</p>
+    <table className="sums"><tbody>
+      <tr><td>Kill value at your level and deaths</td><td>{count(c.worth.base)}</td></tr>
+      <tr><td>Bounty, if it’s active</td><td>{count(c.worth.bounty)}</td></tr>
+      <tr><td>Your items</td><td>{count(c.itemGold)}</td></tr>
+      <tr><td>Your unspent gold</td><td>{count(c.unspent)}</td></tr>
+    </tbody></table>
+    <footer className="note">Estimate from kills, deaths and farm, rules patch {c.rulesPatch}. The scoreboard (Tab) shows the real bounty.</footer>
+  </Frame>
+)
+
+/** Item gold for both teams on one bar, split at each team's share. */
+export function GoldBar({ yours, enemy }: { yours: number; enemy: number }) {
+  const share = yours + enemy ? yours / (yours + enemy) : 0.5
+  const diff = yours - enemy
+  return (
+    <div className="gold">
+      <p><b>{diff === 0 ? 'Even' : `${diff > 0 ? '+' : '−'}${count(Math.abs(diff))}`}</b><span className="muted">item gold</span></p>
+      <div className="goldbar" title={`Your team ${count(yours)}, enemy ${count(enemy)} item gold`} role="img" aria-label={`Item gold: your team ${count(yours)}, enemy ${count(enemy)}`}>
+        <span className="mine" style={{ flex: share }} /><span className="theirs" style={{ flex: 1 - share }} />
+      </div>
+    </div>
+  )
+}
+
+function Game({ c }: { c: GameCard }) {
+  const row = (label: string, value: (t: TeamState) => string | number) => <tr><td>{value(c.yours)}</td><th>{label}</th><td>{value(c.enemy)}</td></tr>
+  const level = (t: TeamState) => (t.players.reduce((a, p) => a + p.level, 0) / Math.max(1, t.players.length)).toFixed(1)
+  return (
+    <Frame title="Teams right now" side={`at ${clock(c.time)}`}>
+      <GoldBar yours={c.yours.itemGold} enemy={c.enemy.itemGold} />
+      <table className="teams">
+        <thead><tr><td><i className="key mine" />Your team</td><th /><td><i className="key theirs" />Enemy</td></tr></thead>
+        <tbody>
+          {row('Item gold', (t) => count(t.itemGold))}{row('Average level', level)}{row('Kills', (t) => t.kills)}{row('Turrets', (t) => t.turrets)}
+          {row('Dragons', (t) => t.dragons.length)}{row('Barons', (t) => t.barons)}
+          {row('Dead now', (t) => t.players.filter((p) => p.respawnIn).map((p) => `${p.champion} ${p.respawnIn}s`).join(', ') || 'none')}
+        </tbody>
+      </table>
+      <footer className="note">Item gold is the value of visible items. Unspent enemy gold isn’t known.</footer>
+    </Frame>
+  )
+}
+
+export function CardView({ card: c }: { card: Card }) {
+  switch (c.type) {
+    case 'matchup': return <Matchup c={c} />
+    case 'champions': return <Table c={c} title="Champion comparison" />
+    case 'tierlist': return <Table c={c} title="Best champions right now" />
+    case 'build': return <Build c={c} />
+    case 'items': return <Items c={c} />
+    case 'game': return <Game c={c} />
+    case 'worth': return <WorthView c={c} />
+    case 'options': return <Options c={c} />
+  }
+}

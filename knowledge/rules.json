@@ -1,0 +1,10 @@
+{
+  "patch": "16.24",
+  "killGold": { "base": 300, "perLevel": 10, "growsFromLevel": 7, "max": 420, "firstBlood": 100, "assistShare": 0.5, "floor": 100 },
+  "bounty": { "goldPerPointKills": 3, "goldPerPointFarm": 20, "unpaid": 100, "capPerDeath": 700, "devaluePer": 3.5, "recoverPerFarm": 7, "recoverPerKills": 5 },
+  "goldPerCreep": 21,
+  "timers": {
+    "dragon": { "first": 300, "respawn": 300, "forSoul": 4 }, "elder": { "respawn": 360 }, "baron": { "first": 1200, "respawn": 360 },
+    "grubs": { "first": 480, "leaves": 885 }, "herald": { "first": 900, "leaves": 1185 }, "inhibitor": { "respawn": 300 }
+  }
+}

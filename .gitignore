@@ -1,0 +1,9 @@
+node_modules/
+dist/
+out/
+.codex-home/
+spike/schema/
+spike/work/
+*.sqlite*
+*.log
+design/references/

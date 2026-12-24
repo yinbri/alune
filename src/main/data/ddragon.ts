@@ -1,0 +1,119 @@
+import type { Ability, Icon } from '../../shared/types'
+import type { Store } from '../store'
+
+const CDN = 'https://ddragon.leagueoflegends.com'
+const HOUR = 3_600_000
+
+interface RawChampion { id: string; key: string; name: string }
+interface RawItem {
+  name: string; description: string; from?: string[]; into?: string[]
+  gold: { base: number; total: number; purchasable: boolean }; maps: Record<string, boolean>
+}
+interface RawSpell { image: { full: string }; name: string; description: string; cooldownBurn: string; costBurn: string }
+export interface Champion { id: string; key: number; name: string; opgg: string }
+export interface Item { id: number; name: string; gold: number; stats: string[]; effects: string }
+
+const squash = (s: string) => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '')
+const plain = (html: string) => html.replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
+
+const NICKNAMES: Record<string, string> = {
+  mf: 'missfortune', tf: 'twistedfate', j4: 'jarvaniv', jarvan: 'jarvaniv', yi: 'masteryi', mundo: 'drmundo', lee: 'leesin', asol: 'aurelionsol',
+  tk: 'tahmkench', xin: 'xinzhao', nunu: 'nunuwillump', renata: 'renataglasc', kass: 'kassadin', cass: 'cassiopeia', kat: 'katarina', trynd: 'tryndamere',
+  ww: 'warwick', gp: 'gangplank', blitz: 'blitzcrank', heimer: 'heimerdinger', morg: 'morgana', vlad: 'vladimir', voli: 'volibear', lb: 'leblanc', ez: 'ezreal',
+}
+
+async function getJson<T>(url: string): Promise<T> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(15_000) })
+  if (!res.ok) throw new Error(`Data Dragon returned ${res.status}`)
+  return res.json() as Promise<T>
+}
+
+/** Splits an item description into its stat lines and its passive or active text. */
+export function splitItem(description: string): { stats: string[]; effects: string } {
+  const stats = /<stats>(.*?)<\/stats>/s.exec(description)?.[1] ?? ''
+  return { stats: stats.split(/<br\s*\/?>/).map(plain).filter(Boolean), effects: plain(description.replace(/<stats>.*?<\/stats>/s, '')) }
+}
+
+/** The small stat bonuses under a rune page. Riot's data has their pictures but not a list of them. */
+const SHARDS: Record<number, [name: string, file: string]> = {
+  5008: ['Adaptive force', 'AdaptiveForce'], 5005: ['Attack speed', 'AttackSpeed'], 5007: ['Ability haste', 'CDRScaling'], 5010: ['Move speed', 'MovementSpeed'],
+  5001: ['Health per level', 'HealthScaling'], 5011: ['Health', 'HealthPlus'], 5013: ['Tenacity and slow resist', 'Tenacity'],
+}
+export const SHARD_ROWS = [[5008, 5005, 5007], [5008, 5010, 5001], [5011, 5013, 5001]]
+export const shard = (id: number): Icon => ({ name: SHARDS[id]?.[0] ?? 'Stat bonus', icon: `${CDN}/cdn/img/perk-images/StatMods/StatMods${SHARDS[id]?.[1] ?? 'AdaptiveForce'}Icon.png` })
+
+export class DataDragon {
+  constructor(private store: Store) {}
+
+  private async version(): Promise<string> {
+    return (await this.store.cached('dd:versions', HOUR, () => getJson<string[]>(`${CDN}/api/versions.json`)))[0]!
+  }
+  /** Patch in the client's numbering, for example "16.24". */
+  async patch(): Promise<string> { return (await this.version()).split('.').slice(0, 2).join('.') }
+
+  private async file<T>(name: string): Promise<T> {
+    const v = await this.version()
+    return this.store.cached(`dd:${v}:${name}`, 30 * 24 * HOUR, async () => (await getJson<{ data: T }>(`${CDN}/cdn/${v}/data/en_US/${name}.json`)).data)
+  }
+
+  async champions(): Promise<Champion[]> {
+    const raw = await this.file<Record<string, RawChampion>>('champion')
+    return Object.values(raw).map((c) => ({ id: c.id, key: Number(c.key), name: c.name, opgg: c.name.toUpperCase().replace(/[.']/g, '').replace(/[^A-Z]+/g, '_') }))
+  }
+  async champion(query: string): Promise<Champion> {
+    const q = NICKNAMES[squash(query)] ?? squash(query)
+    const all = await this.champions()
+    const exact = all.find((c) => squash(c.name) === q || squash(c.id) === q)
+    const partial = q.length >= 3 ? all.filter((c) => squash(c.name).startsWith(q)) : []
+    const found = exact ?? (partial.length === 1 ? partial[0] : undefined)
+    if (!found) throw new Error(`Unknown champion "${query}".`)
+    return found
+  }
+  async championIcon(c: Champion): Promise<Icon> { return { name: c.name, icon: `${CDN}/cdn/${await this.version()}/img/champion/${c.id}.png` } }
+  async abilities(c: Champion) {
+    const raw = await this.file<Record<string, { passive: { name: string; description: string }; spells: RawSpell[] }>>(`champion/${c.id}`)
+    const d = raw[c.id]!
+    return {
+      passive: `${d.passive.name}: ${plain(d.passive.description)}`,
+      ...Object.fromEntries(d.spells.map((s, i) => ['QWER'[i]!, `${s.name}: ${plain(s.description)} Base cooldown ${s.cooldownBurn}s by rank.`])),
+    }
+  }
+
+  /** Passive and abilities with icons, for the champion page. */
+  async kit(c: Champion): Promise<Ability[]> {
+    const raw = await this.file<Record<string, { passive: Omit<RawSpell, 'cooldownBurn' | 'costBurn'>; spells: RawSpell[] }>>(`champion/${c.id}`)
+    const d = raw[c.id]!
+    const img = `${CDN}/cdn/${await this.version()}/img`
+    return [
+      { key: 'Passive', name: d.passive.name, icon: `${img}/passive/${d.passive.image.full}`, text: plain(d.passive.description), cooldown: '' },
+      ...d.spells.map((s, i) => ({ key: 'QWER'[i]!, name: s.name, icon: `${img}/spell/${s.image.full}`, text: plain(s.description), cooldown: s.cooldownBurn })),
+    ]
+  }
+  async summonerSpells(ids: number[]): Promise<Icon[]> {
+    const all = Object.values(await this.file<Record<string, { key: string; name: string; image: { full: string } }>>('summoner'))
+    const v = await this.version()
+    return ids.flatMap((id) => all.filter((s) => Number(s.key) === id).map((s) => ({ name: s.name, icon: `${CDN}/cdn/${v}/img/spell/${s.image.full}` })))
+  }
+  /** Every rune tree, so a page can show what's picked next to what isn't. */
+  async runeTrees() {
+    const v = await this.version()
+    const raw = await this.store.cached(`dd:${v}:runes`, 30 * 24 * HOUR, () => getJson<{ id: number; name: string; icon: string; slots: { runes: { id: number; name: string; icon: string }[] }[] }[]>(`${CDN}/cdn/${v}/data/en_US/runesReforged.json`))
+    const at = <T extends { icon: string }>(x: T) => ({ ...x, icon: `${CDN}/cdn/img/${x.icon}` })
+    return raw.map((t) => ({ ...at(t), slots: t.slots.map((s) => s.runes.map(at)) }))
+  }
+  async profileIcon(id: number): Promise<string> { return `${CDN}/cdn/${await this.version()}/img/profileicon/${id}.png` }
+
+  async items(): Promise<Item[]> {
+    const raw = await this.file<Record<string, RawItem>>('item')
+    return Object.entries(raw).filter(([, i]) => i.maps['11']).map(([id, i]) => ({ id: Number(id), name: plain(i.name), gold: i.gold.total, ...splitItem(i.description) }))
+  }
+  async item(query: string): Promise<Item> {
+    const q = squash(query)
+    // Special modes reuse item names under long ids, so prefer the shortest id.
+    const all = (await this.items()).sort((a, b) => a.id - b.id)
+    const found = all.find((i) => squash(i.name) === q) ?? (q.length >= 4 ? all.find((i) => squash(i.name).startsWith(q)) ?? all.find((i) => squash(i.name).includes(q)) : undefined)
+    if (!found) throw new Error(`Unknown item "${query}".`)
+    return found
+  }
+  async itemIcon(id: number, name: string): Promise<Icon> { return { name, icon: `${CDN}/cdn/${await this.version()}/img/item/${id}.png` } }
+}

@@ -1,0 +1,73 @@
+import fs from 'node:fs/promises'
+import https from 'node:https'
+import path from 'node:path'
+import { z } from 'zod'
+import type { Role } from '../../shared/types'
+
+const DIR = process.env.LEAGUE_DIR ?? 'C:\\Riot Games\\League of Legends'
+const ACTIVE = 2_000
+const IDLE = 8_000
+
+const ROLE: Record<string, Role> = { top: 'top', jungle: 'jungle', middle: 'mid', bottom: 'adc', utility: 'support' }
+// Only champions and roles are read. Names and IDs of players are never touched, because Riot hides them here.
+const cell = z.object({ cellId: z.number(), championId: z.number().default(0), championPickIntent: z.number().default(0), assignedPosition: z.string().default('') })
+export const sessionSchema = z.object({ localPlayerCellId: z.number(), myTeam: z.array(cell), theirTeam: z.array(cell) })
+
+/** Reads one page of the League client's local API. Null when the client has nothing there. */
+export async function readClient(url: string): Promise<unknown> {
+  // The client writes a fresh port and password to this file each time it starts.
+  const [, , port, password] = (await fs.readFile(path.join(DIR, 'lockfile'), 'utf8')).split(':')
+  return new Promise((resolve, reject) => {
+    const req = https.get({
+      host: '127.0.0.1', port, path: url, timeout: 8_000, rejectUnauthorized: false,
+      headers: { accept: 'application/json', authorization: `Basic ${Buffer.from(`riot:${password}`).toString('base64')}` },
+    }, (res) => {
+      if (res.statusCode === 404) { res.resume(); return resolve(null) }
+      if (res.statusCode !== 200) { res.resume(); return reject(new Error(`The League client returned ${res.statusCode}`)) }
+      let body = ''
+      res.setEncoding('utf8').on('data', (d) => { body += d }).on('end', () => { try { resolve(JSON.parse(body)) } catch (e) { reject(e as Error) } }).on('error', reject)
+    })
+    req.on('timeout', () => req.destroy(new Error('The League client did not answer'))).on('error', reject)
+  })
+}
+
+export interface Picks { role: Role | null; you: number | null; allies: number[]; enemies: number[] }
+
+export function readSession(raw: unknown): Picks {
+  const s = sessionSchema.parse(raw)
+  const me = s.myTeam.find((c) => c.cellId === s.localPlayerCellId)
+  const champ = (c: z.infer<typeof cell>) => c.championId || c.championPickIntent
+  return {
+    role: ROLE[me?.assignedPosition.toLowerCase() ?? ''] ?? null,
+    you: (me && champ(me)) || null,
+    allies: s.myTeam.filter((c) => c !== me).map(champ).filter((id) => id > 0),
+    enemies: s.theirTeam.map((c) => c.championId).filter((id) => id > 0),
+  }
+}
+
+/**
+ * Watches champ select through the League client's local, unofficial API.
+ * It only ever reads. It never picks, bans or accepts anything.
+ */
+export class LeagueClient {
+  private timer?: NodeJS.Timeout
+  private stopped = false
+  private last = ''
+
+  constructor(private onChange: (p: Picks | null) => void) {}
+  start(): void { void this.poll() }
+  stop(): void { this.stopped = true; clearTimeout(this.timer) }
+
+  private async session(): Promise<Picks | null> {
+    const raw = await readClient('/lol-champ-select/v1/session')
+    return raw ? readSession(raw) : null
+  }
+
+  private async poll() {
+    const picks = await this.session().catch(() => null)
+    if (this.stopped) return
+    const key = JSON.stringify(picks)
+    if (key !== this.last) { this.last = key; this.onChange(picks) }
+    this.timer = setTimeout(() => void this.poll(), picks ? ACTIVE : IDLE)
+  }
+}

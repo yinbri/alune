@@ -1,0 +1,193 @@
+export const ROLES = ['top', 'jungle', 'mid', 'adc', 'support'] as const
+export type Role = (typeof ROLES)[number]
+
+export interface Icon { name: string; icon: string }
+export interface Rate { winRate: number; games: number }
+export interface Meta { patch: string; source: string }
+export interface ItemSet extends Rate { items: Icon[]; pickRate: number }
+/** OP.GG's rank groups. Its tier lists and matchups only come for Emerald and above. */
+export const RANKS = ['emerald_plus', 'all', 'master_plus', 'diamond_plus', 'platinum', 'gold', 'silver', 'bronze', 'iron'] as const
+export type RankGroup = (typeof RANKS)[number]
+/** A champion in one role's tier list. The optional parts are missing from cards saved by older versions. */
+export interface TierRow extends Icon, Rate { pickRate: number; banRate: number; tier: number; kda?: number; /** Places gained since last patch. */ moved?: number }
+export interface RuneChoice extends Icon { on: boolean }
+export interface RunePage { trees: { name: string; icon: string; rows: RuneChoice[][] }[]; shards: RuneChoice[][] }
+
+export interface MatchupCard extends Meta {
+  type: 'matchup'
+  role: Role
+  you: Icon & Rate
+  enemy: Icon
+  /** Your win rate in this exact matchup. Null when OP.GG has no sample. */
+  headToHead: Rate | null
+  tip: string | null
+  builds: ItemSet[]
+}
+export interface ChampionsCard extends Meta {
+  type: 'champions'
+  role: Role
+  rows: TierRow[]
+}
+export interface BuildCard extends Meta {
+  type: 'build'
+  role: Role
+  champion: Icon
+  against: Icon | null
+  runes: { primary: string; secondary: string; names: string[]; winRate: number; games: number; page?: RunePage | null } | null
+  skillOrder: string[]
+  /** The ability to level at each level. */
+  skillPath?: (Rate & { order: string[] }) | null
+  spells?: (Rate & { icons: Icon[] }) | null
+  starter: ItemSet | null
+  boots: ItemSet | null
+  core: ItemSet[]
+  later: { slot: string; options: ItemSet[] }[]
+}
+export interface ItemsCard extends Meta {
+  type: 'items'
+  items: (Icon & { gold: number; stats: string[]; effects: string })[]
+}
+export interface TierListCard extends Meta {
+  type: 'tierlist'
+  role: Role
+  rows: TierRow[]
+}
+export interface OptionsCard {
+  type: 'options'
+  title: string
+  options: { name: string; when: string; upside: string; downside: string }[]
+}
+/** What killing a player pays. A range, because bounties can be held back. */
+export interface Worth { low: number; high: number; base: number; bounty: number; leaning: 'high' | 'low' | 'unclear' | 'exact-ish' }
+export interface Objective { name: string; at: number; up: boolean; until?: number }
+export interface PlayerState { champion: string; role: Role | null; level: number; kills: number; deaths: number; assists: number; cs: number; items: string[]; itemGold: number; respawnIn: number }
+export interface TeamState { players: PlayerState[]; itemGold: number; kills: number; dragons: string[]; barons: number; turrets: number }
+export interface GameState {
+  mode: string
+  /** False in modes whose rules differ, where timers and bounties aren't calculated. */
+  standard: boolean
+  time: number; unspent: number; you: PlayerState; yours: TeamState; enemy: TeamState; objectives: Objective[]; worth: Worth | null
+}
+export interface GameCard { type: 'game'; time: number; yours: TeamState; enemy: TeamState }
+export interface WorthCard { type: 'worth'; time: number; champion: string; worth: Worth; itemGold: number; unspent: number; rulesPatch: string }
+export type Card = MatchupCard | ChampionsCard | BuildCard | ItemsCard | TierListCard | OptionsCard | GameCard | WorthCard
+
+export interface ChampSelect { role: Role | null; you: Icon | null; allies: Icon[]; enemies: Icon[]; opponent: string | null; guessed: boolean; cards: Card[]; error?: string }
+/** A champion on the Champions tab, with the roles they're really played in. */
+export interface ChampionRow extends Icon { roles: Role[] }
+export interface Ability extends Icon { key: string; text: string; cooldown: string }
+export interface ChampionPage {
+  champion: Icon
+  role: Role
+  roles: Role[]
+  rank: RankGroup
+  stats: (Rate & { pickRate: number; banRate: number; kda: number }) | null
+  /** Place in the role's tier list, which is always Emerald and above. */
+  place: { tier: number; rank: number; of: number; moved: number } | null
+  build: BuildCard
+  /** Everyone faced in this role, most played first. Emerald and above. */
+  matchups: (Icon & Rate)[]
+  lengths: { from: number; to: number | null; winRate: number }[]
+  /** Oldest patch first. */
+  trends: { patch: string; win: number; pick: number; ban: number }[]
+  abilities: Ability[]
+}
+
+/** OP.GG's names for Riot's servers. */
+export const REGIONS = ['NA', 'EUW', 'EUNE', 'KR', 'BR', 'LAN', 'LAS', 'OCE', 'JP', 'TR', 'RU', 'SG', 'TW', 'VN', 'ME'] as const
+export type Region = (typeof REGIONS)[number]
+export interface Rank { queue: string; tier: string; division: string; lp: number; wins: number; losses: number }
+export interface GameRow {
+  id: number; playedAt: number; queue: string; ranked: boolean; duration: number; patch: string; result: 'win' | 'loss' | 'remake'
+  champion: Icon; level: number; kills: number; deaths: number; assists: number; cs: number; gold: number; damage: number
+  /** Null for games from OP.GG, which doesn't share it. */
+  vision: number | null
+  /** Your share of the team's kills you had a part in, 0 to 1. */
+  killShare: number; items: Icon[]
+}
+export type PlayerRow = Pick<GameRow, 'champion' | 'level' | 'kills' | 'deaths' | 'assists' | 'cs' | 'gold' | 'damage' | 'vision' | 'items'> & { you: boolean }
+export interface GameDetail { id: number; teams: { yours: boolean; won: boolean; kills: number; gold: number; dragons: number; barons: number; turrets: number; players: PlayerRow[] }[] }
+export interface PlayedChampion extends Icon { games: number; wins: number; kills: number; deaths: number; assists: number; csPerMinute: number }
+export interface Profile {
+  name: string; tag: string; icon: string; level: number; ranks: Rank[]
+  /** Where the account plays. Null until it's linked or the League client says. */
+  region: Region | null
+  /** Set when the account was linked by Riot ID, so OP.GG fills in games too. */
+  link: { checkedAt: number | null; checking: boolean; error?: string } | null
+  mastery: (Icon & { level: number; points: number })[]
+  /** Newest first. Only games the app has seen, because the client keeps a short history. */
+  games: GameRow[]
+  champions: PlayedChampion[]
+}
+
+/** What can fill the window. An open chat isn't a tab of its own: it opens from Home or the sidebar. */
+export const TABS = ['home', 'live', 'champions', 'tiers', 'matches', 'chat'] as const
+export type Tab = (typeof TABS)[number]
+/** What's on screen. Sent with a question so "this champion" or "that game" makes sense. */
+export interface View { tab: Tab; champion?: string; role?: Role; /** The tier list for every role at once. */ all?: boolean; game?: number }
+
+export interface RulesUpdate { patch: string; url: string; skipped: number; changes: { before: string; after: string; reason: string; quote: string }[] }
+export interface RulesStatus { rules: string; live: string | null; outdated: boolean }
+export interface Hotkey { keys: string; label: string }
+export interface OverlayState { typing: boolean; conversationId: string; hotkeys: Hotkey[] }
+
+/** `data` holds facts the app looked up, which the answer's own layout points at by name. It isn't drawn by itself. */
+export type Part = { kind: 'text'; text: string } | { kind: 'card'; card: Card } | { kind: 'data'; name: string; data: Record<string, unknown> }
+export interface Message { role: 'user' | 'assistant'; parts: Part[]; error?: string }
+export interface Conversation { id: string; title: string; updatedAt: number }
+
+export type ChatEvent = { conversationId: string } & (
+  | { type: 'start'; question: string }
+  | { type: 'text'; itemId: string; delta: string }
+  | { type: 'card'; card: Card }
+  | { type: 'data'; name: string; data: Record<string, unknown> }
+  | { type: 'status'; text: string }
+  | { type: 'done'; error?: string }
+)
+
+export type Speed = 'fast' | 'deep'
+export interface AiStatus { state: 'starting' | 'signed-out' | 'ready' | 'error'; detail?: string }
+
+/** Pictures by name in lower case, for answers that mention a champion or item. */
+export interface Pictures { champions: Record<string, Icon>; items: Record<string, Icon> }
+
+export interface CompanionApi {
+  pictures(): Promise<Pictures>
+  aiStatus(): Promise<AiStatus>
+  reconnect(): Promise<void>
+  ask(conversationId: string, text: string, speed: Speed, view?: View): Promise<void>
+  stop(): Promise<void>
+  conversations(): Promise<Conversation[]>
+  messages(id: string): Promise<Message[]>
+  remove(id: string): Promise<void>
+  profile(): Promise<Profile | null>
+  /** Tracks this public Riot ID. No login. */
+  linkAccount(riotId: string, region: Region): Promise<void>
+  unlinkAccount(): Promise<void>
+  refreshAccount(): Promise<void>
+  gameDetail(id: number): Promise<GameDetail | null>
+  champions(): Promise<ChampionRow[]>
+  championPage(champion: string, role?: Role, rank?: RankGroup): Promise<ChampionPage>
+  /** The champions this one struggles against most, with its win rate into them. */
+  counterPicks(champion: string, role: Role): Promise<(Icon & Rate)[]>
+  /** Teammates in another role, most played together first. */
+  teammates(champion: string, role: Role, other: Role): Promise<(Icon & Rate)[]>
+  versus(champion: string, opponent: string, role: Role): Promise<Card[]>
+  tierList(role: Role): Promise<TierListCard>
+  game(): Promise<GameState | null>
+  champSelect(): Promise<ChampSelect | null>
+  chooseOpponent(champion: string): Promise<void>
+  rulesStatus(): Promise<RulesStatus>
+  proposeRules(): Promise<RulesUpdate>
+  approveRules(): Promise<void>
+  overlayState(): Promise<OverlayState>
+  closeTyping(): Promise<void>
+  /** Matches the window to the theme. True when Windows tints the sidebar with your wallpaper. */
+  windowTheme(theme: 'system' | 'light' | 'dark'): Promise<boolean>
+  onProfile(cb: (p: Profile | null) => void): () => void
+  onGame(cb: (g: GameState | null) => void): () => void
+  onChampSelect(cb: (c: ChampSelect | null) => void): () => void
+  onOverlay(cb: (o: OverlayState) => void): () => void
+  onChat(cb: (e: ChatEvent) => void): () => void
+  onAiStatus(cb: (s: AiStatus) => void): () => void
+}

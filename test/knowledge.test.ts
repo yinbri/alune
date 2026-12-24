@@ -1,0 +1,45 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { expect, test } from 'vitest'
+import { applyEdits, Knowledge, notesUrl, pageText } from '../src/main/knowledge'
+import { guessOpponent } from '../src/main/league/champ-select'
+import { readSession } from '../src/main/league/client'
+
+const read = (f: string) => fs.readFileSync(`knowledge/${f}`, 'utf8')
+const files = { 'economy.md': read('economy.md'), 'objectives.md': read('objectives.md'), 'rules.json': read('rules.json') }
+
+test('patch names and links', () => {
+  expect(notesUrl('16.24')).toBe('https://www.leagueoflegends.com/en-us/news/game-updates/league-of-legends-patch-26-24-notes/')
+  expect(pageText('<style>x{}</style><p>Baron &amp; Elder</p><li>850&nbsp;gold</li>')).toBe('Baron & Elder\n850 gold')
+})
+
+test('only provable, unambiguous edits are applied', () => {
+  const edit = { file: 'economy.md' as const, find: 'First Blood +100 (26.1)', replace: 'First Blood +150 (26.25)', reason: '', quote: 'First Blood gold: 100 → 150' }
+  const notes = 'Systems\nFirst Blood gold:  100 → 150\n'
+  expect(applyEdits(files, [edit], notes).good).toHaveLength(1)
+  expect(applyEdits(files, [{ ...edit, quote: 'First Blood removed' }], notes).good).toHaveLength(0)
+  expect(applyEdits(files, [{ ...edit, find: 'gold' }], notes).good).toHaveLength(0)
+  expect(applyEdits(files, [{ ...edit, file: 'rules.json', find: '"firstBlood": 100', replace: '"firstBlood": "lots"' }], notes).good).toHaveLength(0)
+  expect(JSON.parse(applyEdits(files, [{ ...edit, file: 'rules.json', find: '"firstBlood": 100', replace: '"firstBlood": 150' }], notes).files['rules.json']!).killGold.firstBlood).toBe(150)
+})
+
+test('shipped rules load and carry no comments into the prompt', () => {
+  const k = new Knowledge('knowledge', path.join(os.tmpdir(), 'league-companion-none'))
+  expect(k.rules.patch).toBe('16.24')
+  expect(k.text()).not.toContain('<!--')
+  expect(() => k.approve()).toThrow('no update')
+})
+
+test('champ select reads picks but not names', () => {
+  const c = (cellId: number, championId: number, assignedPosition = '') => ({ cellId, championId, assignedPosition, gameName: 'Secret' })
+  const picks = readSession({ localPlayerCellId: 1, myTeam: [c(0, 86, 'top'), { ...c(1, 0, 'middle'), championPickIntent: 103 }], theirTeam: [c(5, 238), c(6, 0)] })
+  expect(picks).toEqual({ role: 'mid', you: 103, allies: [86], enemies: [238] })
+})
+
+test('lane opponent is the enemy most played in that role', () => {
+  const champ = (name: string) => ({ id: name, key: 1, name, opgg: name })
+  const row = (champion: string, play: number) => ({ champion, play, win: 0, pick_rate: 0, ban_rate: 0, tier: 1, rank: 1 })
+  expect(guessOpponent([champ('Garen'), champ('Zed')], [row('Garen', 900), row('Zed', 160000)])?.name).toBe('Zed')
+  expect(guessOpponent([champ('Thresh')], [])).toBeNull()
+})
