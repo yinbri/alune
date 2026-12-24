@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="512" height="512">
+  <title>League Companion</title>
+  <style>
+    .eyes { transform-origin: 16px 15px }
+    #asleep:target ~ .eyes { transform: translateY(1.5px) scaleY(.18) }
+    @media (prefers-reduced-motion: no-preference) {
+      #idle:target ~ .eyes { animation: blink 5s infinite }
+      #thinking:target ~ .eyes { animation: look 1.6s ease-in-out infinite }
+      @keyframes blink { 0%, 94%, 100% { transform: none } 97% { transform: scaleY(.12) } }
+      @keyframes look { 0%, 100% { transform: translate(-0.75px,-0.75px) } 50% { transform: translate(0.75px,-0.75px) } }
+    }
+  </style>
+  <g id="idle"/><g id="asleep"/><g id="thinking"/>
+  <g shape-rendering="crispEdges">
+    <path fill="#132553" d="M6 10h3V7h4V5h11v2h2v3h1v5h3v6h-3v4h-2v4h-3v-4h-2v4h-3v-4h-3v4h-3v-4H9v4H6v-8H3v-6h3Z"/>
+    <path fill="#5076cb" d="M6 25h3v3H6Zm5 0h3v3h-3Zm6 0h3v3h-3Zm5 0h3v3h-3Z"/>
+    <path fill="#3778ed" d="M7 11h3V8h4V6h9v2h2v3h1v12H7Z"/>
+    <path fill="#65caff" d="M7 11h3V8h4V6h9v1h-8v2h-4v3H7Z"/>
+    <path fill="#183e9c" d="M23 9h2v2h1v12H7v-3h16Z"/>
+    <path fill="#10224f" d="M8 11h16v9H8ZM19 8h1v2h-1ZM21 8h1v2h-1Z"/>
+    <path fill="#d5edff" d="M9 12h14v7H9Z"/>
+    <path fill="#93b4d8" d="M9 18h14v1H9Zm12-6h2v6h-2Z"/>
+    <path fill="#ffbc57" d="M7 20h19v2H7Z"/>
+    <path fill="#142957" d="M14 19h5v5h-5Z"/>
+    <path fill="#8defff" d="M15 20h3v3h-3Z"/>
+    <path fill="#5995eb" d="M27 16h2v4h-2ZM4 16h2v4H4Z"/>
+    <path fill="#c17e44" d="M3 10h1v17H3Z"/>
+    <path fill="#142957" d="M0 5h1V3h1V1h3v2h1v2h1v4H6v2H1V9H0Z"/>
+    <path fill="#21baff" d="M1 5h1V3h3v2h1v3H1Z"/>
+    <path fill="#a1ffff" d="M2 4h1v3H2Z"/>
+    <path fill="#ffbc57" d="M1 9h5v1H1Z"/>
+    <path fill="#284889" d="M2 16h3v4H2Z"/>
+  </g>
+  <path class="eyes" fill="#0b1939" d="M11 13h2v4h-2ZM19 13h2v4h-2Z"/>
+</svg>

@@ -1,36 +1,55 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="512" height="512">
   <title>League Companion</title>
   <style>
-    .eyes { transform-origin: 64px 73px }
+    .eyes { transform-origin: 56px 44.5px }
     #asleep:target ~ .eyes { transform: translateY(6px) scaleY(.18) }
     @media (prefers-reduced-motion: no-preference) {
       #idle:target ~ .eyes { animation: blink 5s infinite }
       #thinking:target ~ .eyes { animation: look 1.6s ease-in-out infinite }
       @keyframes blink { 0%, 94%, 100% { transform: none } 97% { transform: scaleY(.12) } }
-      @keyframes look { 0%, 100% { transform: translate(-5px,-3px) } 50% { transform: translate(5px,-3px) } }
+      @keyframes look { 0%, 100% { transform: translate(-3px,-3px) } 50% { transform: translate(3px,-3px) } }
     }
   </style>
   <g id="idle"/><g id="asleep"/><g id="thinking"/>
-  <!-- Folded hood -->
-  <path fill="#101c40" d="M5 81 17 42Q20 33 29 27L62 6Q68 2 76 5L99 15Q105 18 108 26L123 80Q126 89 119 96L99 114 64 126 29 114 9 96Q2 90 5 81Z"/>
-  <path fill="#3566df" d="M10 82 22 43Q24 36 32 31L66 10Q70 7 76 10L96 19Q101 21 103 28L118 81 96 64 72 35 42 43Z"/>
-  <path fill="#64bafe" d="M10 82 22 43Q24 36 32 31L66 10Q70 7 76 10L96 19 71 15 30 42Z"/>
-  <path fill="#2142a6" d="M71 15 96 19Q101 21 103 28L118 81 90 47 80 26Z"/>
-  <path fill="#162e77" d="M10 82 27 55 40 45 89 45 118 81Q121 87 115 93L96 110 64 120 32 110 13 92Q8 88 10 82Z"/>
-  <path fill="#427cf4" d="M10 82 40 103 57 117 32 110 13 92Q8 88 10 82ZM118 81 86 104 71 117 96 110 115 93Q121 87 118 81Z"/>
-  <path fill="none" stroke="#122757" stroke-width="5" stroke-linecap="round" d="M83 23 90 31M94 28 100 35"/>
-  <!-- Beveled mask -->
-  <path fill="#101c40" d="M16 62 34 38 64 32 94 38 112 62 107 96 91 109 64 116 37 109 21 96Z"/>
-  <path fill="#799cc3" d="M21 64 37 43 64 37 91 43 107 64 102 93 89 104 64 111 39 104 26 93Z"/>
-  <path fill="#f3fcff" d="M21 64 37 43 64 37 91 43 107 64 94 65 64 51 33 65Z"/>
-  <path fill="#b2d6ed" d="M21 64 34 59 41 96 26 93Z"/>
-  <path fill="#5275a3" d="M107 64 94 59 87 96 102 93Z"/>
-  <path fill="#d7edfb" d="M32 61 41 49 64 44 87 49 96 61 92 90 84 97 64 102 44 97 36 90Z"/>
-  <path fill="#bfdbef" d="M64 44 87 49 96 61 92 90 84 97 64 102 70 76Z"/>
-  <path fill="#fff" d="M41 49 64 44 58 54 32 61Z"/>
-  <path fill="#a8c9e2" d="M36 90 64 96 92 90 84 97 64 102 44 97Z"/>
+  <g stroke="#101c40" stroke-width="3.5" stroke-linejoin="round">
+    <!-- Boots and flared robe -->
+    <path fill="#29385b" d="M48 105h20v14l-15 5-10-4zM79 107h19l8 12-13 5-14-4z"/>
+    <path fill="#244cb2" d="M50 54 37 63 22 68 26 84 43 81 31 110Q68 124 113 107L97 68 89 54Z"/>
+    <path fill="#112867" stroke="none" d="M44 78 80 70 100 87 110 106 92 111 81 94 86 113 52 115Z"/>
+    <path fill="#278bea" d="M60 80 71 81 79 121 64 119 61 109 56 121 38 118Z"/>
+    <path fill="#64d5ff" stroke="none" d="M60 87 47 116 54 115Z"/>
+    <!-- Crystal staff -->
+    <path fill="#996338" d="M14 34 21 33 32 104 25 106Z"/>
+    <path fill="#23bfff" d="M4 21 11 5 20 3 30 17 23 37 14 39Z"/>
+    <path stroke="none" fill="#98faff" d="M6 21 12 7 19 5 14 21 16 35Z"/>
+    <path stroke="none" fill="#2573e3" d="M14 21 28 17 22 36 16 35Z"/>
+    <path fill="#e8a64f" d="M7 36 29 32 27 42 12 45Z"/>
+    <path fill="#405da0" d="M18 67 27 64 31 68 32 76 27 81 19 81 15 72Z"/>
+    <path d="M17 74 25 72" stroke-width="2.5"/>
+    <!-- Hood and mask -->
+    <path fill="#2364d4" d="M36 45 42 25Q44 19 51 16L74 9Q80 7 87 11L100 21Q105 25 106 34L104 48 94 62 67 70 43 61Z"/>
+    <path fill="#59c5ff" stroke="none" d="M40 40 45 25Q46 20 53 17L75 11Q81 9 86 13L97 22 79 16 51 25Z"/>
+    <path fill="#153985" stroke="none" d="M81 19 98 32 104 33 102 47 91 61 64 65 74 36Z"/>
+    <path fill="none" stroke-linecap="round" d="M84 21 88 27M92 24 96 30"/>
+    <path fill="#93b4d6" d="M35 36 45 25 68 23 82 28 89 39 86 57 76 65 47 64 36 56Z"/>
+    <path fill="#e2f5ff" stroke="none" d="M37 37 46 27 68 25 80 30 74 36 73 55 65 60 46 59 38 54Z"/>
+    <path fill="#bdd9f1" stroke="none" d="M59 26 68 25 80 30 74 36 73 55 65 60 54 59 62 44Z"/>
+    <path fill="#fff" stroke="none" d="M37 37 46 27 68 25 51 31Z"/>
+    <!-- Gold collar and clasp -->
+    <path fill="#eea751" d="M38 58 61 68 97 52 99 65 66 83 40 72Z"/>
+    <path fill="#ffe293" stroke="none" d="M40 61 61 70 95 55 89 62 62 75 41 66Z"/>
+    <path fill="#91b4da" d="M49 73 55 67 69 68 76 78 70 89 56 88 50 82Z"/>
+    <path fill="#e4f6ff" stroke="none" d="M51 74 56 69 68 70 71 75 56 74 53 83Z"/>
+    <path fill="none" stroke-width="3" d="M57 75 66 76 67 82 60 82"/>
+    <!-- Spellbook -->
+    <path fill="#48749e" d="M88 75 109 60 120 65 123 88 102 106 90 101Z"/>
+    <path fill="#a9cde6" d="M87 73 108 59 114 64 115 87 95 102 87 97Z"/>
+    <path fill="#effaff" stroke="none" d="M89 74 108 61 112 65 96 74 91 92Z"/>
+    <path fill="none" stroke="#476b93" stroke-width="4" d="M96 79 97 89 106 82 105 74 101 77"/>
+    <path fill="#4565a3" d="M113 82 120 78 125 84 123 93 116 96 110 91Z"/>
+  </g>
   <g class="eyes" fill="#0b1939">
-    <rect x="42" y="59" width="12" height="28" rx="6"/>
-    <rect x="74" y="59" width="12" height="28" rx="6"/>
+    <rect x="43" y="36" width="7" height="17" rx="3.5"/>
+    <rect x="63" y="36" width="7" height="17" rx="3.5"/>
   </g>
 </svg>
