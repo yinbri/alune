@@ -64,13 +64,15 @@ export interface OptionsCard {
 /** What killing a player pays. A range, because bounties can be held back. */
 export interface Worth { low: number; high: number; base: number; bounty: number; leaning: 'high' | 'low' | 'unclear' | 'exact-ish' }
 export interface Objective { name: string; at: number; up: boolean; until?: number }
-export interface PlayerState { champion: string; role: Role | null; level: number; kills: number; deaths: number; assists: number; cs: number; items: string[]; itemGold: number; respawnIn: number }
-export interface TeamState { players: PlayerState[]; itemGold: number; kills: number; dragons: string[]; barons: number; turrets: number }
+export interface PlayerState { champion: string; role: Role | null; level: number; kills: number; deaths: number; assists: number; cs: number; items: string[]; itemGold: number; respawnIn: number; spells?: string[]; runes?: string; vision?: number }
+export interface TeamState { players: PlayerState[]; itemGold: number; kills: number; dragons: string[]; barons: number; turrets: number; /** When each of this team's fallen inhibitors comes back. */ inhibitorsBack?: number[]; steals?: number; aces?: number; firstBlood?: boolean }
+/** Only League's own player gets this much detail. Nothing like it exists for anyone else. */
+export interface YourDetail { stats: string[]; abilities: string | null; runes: string[] }
 export interface GameState {
   mode: string
   /** False in modes whose rules differ, where timers and bounties aren't calculated. */
   standard: boolean
-  time: number; unspent: number; you: PlayerState; yours: TeamState; enemy: TeamState; objectives: Objective[]; worth: Worth | null
+  time: number; unspent: number; you: PlayerState; detail?: YourDetail; yours: TeamState; enemy: TeamState; objectives: Objective[]; worth: Worth | null
 }
 export interface GameCard { type: 'game'; time: number; yours: TeamState; enemy: TeamState }
 export interface WorthCard { type: 'worth'; time: number; champion: string; worth: Worth; itemGold: number; unspent: number; rulesPatch: string }

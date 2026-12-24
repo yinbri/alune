@@ -53,6 +53,32 @@ group('digest', () => {
   })
   test('being ahead is worth more than being behind', () => expect(state('ahead').worth!.high).toBeGreaterThan(state('behind').worth!.high))
   test('never passes player names on', () => { expect(JSON.stringify(state('ahead'))).not.toContain('Player'); expect(gameText(state('ahead'))).not.toContain('Player') })
+  test('the AI gets your stats, ranks and runes, and everyone\'s spells', () => {
+    const said = gameText(state('ahead'))
+    expect(said).toContain('health 610/1730, mana 402/1108')
+    expect(said).toContain('armor 62')
+    expect(said).toContain('Q5 W3 E1 R2')
+    expect(said).toContain('Taste of Blood')
+    expect(said).toMatch(/- Zed mid .*Flash\/Ignite, Electrocute \+ Sorcery, vision 5/)
+    // Stats you have none of are left out.
+    expect(said).not.toMatch(/lethality|crit/)
+  })
+  test('counts steals, aces, first blood and inhibitors that are down', () => {
+    const raw = game('ahead')
+    const more = [{ EventName: 'InhibKilled', EventTime: 1000, InhibKilled: 'Barracks_T2_R1', KillerName: 'Player0' }, { EventName: 'InhibKilled', EventTime: 700, InhibKilled: 'Barracks_T2_L1', KillerName: 'Player0' }, { EventName: 'Ace', EventTime: 1010, Acer: 'Player0', AcingTeam: 'ORDER' }, { EventName: 'HeraldKill', EventTime: 1020, KillerName: 'Player7', Stolen: 'True' }]
+    const g = digest(snapshotSchema.parse({ ...raw, events: { Events: [...raw.events.Events, ...more] } }), gold, rules)!
+    // The one from 11:40 is already back.
+    expect(g.enemy).toMatchObject({ inhibitorsBack: [1300], steals: 1, firstBlood: false })
+    expect(g.yours).toMatchObject({ inhibitorsBack: [], aces: 1, firstBlood: true })
+    expect(gameText(g)).toMatch(/ENEMY TEAM: .*OWN INHIBITOR DOWN, back at 21:40/)
+  })
+  test('missing or odd extra detail never stops the rest', () => {
+    const raw = game('ahead')
+    const odd = { ...raw, activePlayer: { ...raw.activePlayer, championStats: 'soon', abilities: undefined, fullRunes: {} }, allPlayers: raw.allPlayers.map((p) => ({ ...p, runes: {}, summonerSpells: undefined })) }
+    const g = digest(snapshotSchema.parse(odd), gold, rules)!
+    expect(g.yours.itemGold).toBe(5 * 7000)
+    expect(gameText(g)).not.toMatch(/YOUR STATS|YOUR RUNES|undefined/)
+  })
   test('other modes get no timers or bounty', () => {
     const s = snapshotSchema.parse({ ...game('even'), gameData: { gameMode: 'ARAM', gameTime: 900 } })
     expect(digest(s, gold, rules)).toMatchObject({ standard: false, worth: null, objectives: [] })

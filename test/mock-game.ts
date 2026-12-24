@@ -24,10 +24,16 @@ export function game(kind: Scenario) {
     creepScore: Math.round((time / 60) * (i % 5 === 4 ? 1 : 7)), wardScore: 5,
   })
   return {
-    activePlayer: { currentGold: 1340.6, level: kind === 'early' ? 3 : 11, riotId: 'Player0#NA1', summonerName: 'Player0#NA1' },
+    activePlayer: {
+      championStats: { abilityPower: 212.4, armor: 61.7, attackDamage: 78, attackSpeed: 0.79, abilityHaste: 35, critChance: 0, currentHealth: 610.2, maxHealth: 1730, magicResist: 42, moveSpeed: 375, resourceType: 'MANA', resourceValue: 402, resourceMax: 1108, magicPenetrationFlat: 12, physicalLethality: 0, lifeSteal: 0 },
+      abilities: { Passive: { displayName: 'Essence Theft' }, Q: { abilityLevel: 5 }, W: { abilityLevel: 3 }, E: { abilityLevel: 1 }, R: { abilityLevel: 2 } },
+      fullRunes: { generalRunes: ['Electrocute', 'Taste of Blood', 'Eyeball Collection', 'Ultimate Hunter', 'Manaflow Band', 'Transcendence'].map((displayName) => ({ displayName })) },
+      currentGold: 1340.6, level: kind === 'early' ? 3 : 11, riotId: 'Player0#NA1', summonerName: 'Player0#NA1' },
     allPlayers: names.map(([championName, position], i) => ({
       championName, position, team: i < 5 ? 'ORDER' : 'CHAOS', level: kind === 'early' ? 3 : 11, isDead: kind === 'ahead' && i === 7, respawnTimer: kind === 'ahead' && i === 7 ? 14.2 : 0,
       riotId: `Player${i}#NA1`, riotIdGameName: `Player${i}`, summonerName: `Player${i}#NA1`, scores: tally(i),
+      runes: { keystone: { displayName: 'Electrocute' }, primaryRuneTree: { displayName: 'Domination' }, secondaryRuneTree: { displayName: 'Sorcery' } },
+      summonerSpells: { summonerSpellOne: { displayName: 'Flash' }, summonerSpellTwo: { displayName: position === 'JUNGLE' ? 'Smite' : i === 5 ? 'Ignite' : i === 9 ? 'Exhaust' : 'Teleport' } },
       items: kind === 'early' ? [item(1056, "Doran's Ring")] : kind === 'even' || (kind === 'ahead') === i < 5 ? strong : weak,
     })),
     events: { Events: events.map((e, EventID) => ({ EventID, ...e })) },
