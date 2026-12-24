@@ -11,6 +11,9 @@ export type RankGroup = (typeof RANKS)[number]
 /** A champion in one role's tier list. The optional parts are missing from cards saved by older versions. */
 export interface TierRow extends Icon, Rate { pickRate: number; banRate: number; tier: number; kda?: number; /** Places gained since last patch. */ moved?: number }
 export interface RuneChoice extends Icon { on: boolean }
+export interface RuneIds { primary: number; secondary: number; runes: number[]; shards: number[] }
+export interface RunesToImport extends RuneIds { title: string }
+export interface ItemsToImport { champion: string; title: string; blocks: { title: string; items: number[] }[] }
 export interface RunePage { trees: { name: string; icon: string; rows: RuneChoice[][] }[]; shards: RuneChoice[][] }
 
 export interface MatchupCard extends Meta {
@@ -34,7 +37,7 @@ export interface BuildCard extends Meta {
   role: Role
   champion: Icon
   against: Icon | null
-  runes: { primary: string; secondary: string; names: string[]; winRate: number; games: number; page?: RunePage | null } | null
+  runes: { primary: string; secondary: string; names: string[]; winRate: number; games: number; page?: RunePage | null; /** What an import needs. Missing on cards saved by older versions. */ ids?: RuneIds | null } | null
   skillOrder: string[]
   /** The ability to level at each level. */
   skillPath?: (Rate & { order: string[] }) | null
@@ -189,6 +192,9 @@ export interface CompanionApi {
   rulesStatus(): Promise<RulesStatus>
   proposeRules(): Promise<RulesUpdate>
   approveRules(): Promise<void>
+  /** Both change League, so they only ever run from a button. */
+  importRunes(runes: RunesToImport): Promise<void>
+  importItems(items: ItemsToImport): Promise<void>
   overlayState(): Promise<OverlayState>
   overlayAct(action: OverlayAction): Promise<void>
   /** One of the four ready-made questions, counted from 0. */

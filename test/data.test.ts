@@ -60,7 +60,7 @@ test('tool server needs the token and reports bad input', async () => {
 
 test('the AI gets the chosen runes, not the pictures of every rune', () => {
   const page = { trees: [{ name: 'Domination', icon: 'x', rows: [[{ name: 'Dark Harvest', icon: 'x', on: false }]] }], shards: [] }
-  const said = tell({ type: 'build', role: 'mid', patch: '26.24', source: 'OP.GG', champion: { name: 'Ahri', icon: 'x' }, against: null, skillOrder: [], starter: null, boots: null, core: [], later: [], runes: { primary: 'Domination', secondary: 'Sorcery', names: ['Electrocute'], winRate: 0.5, games: 9, page } })
+  const said = tell({ type: 'build', role: 'mid', patch: '26.24', source: 'OP.GG', champion: { name: 'Ahri', icon: 'x' }, against: null, skillOrder: [], starter: null, boots: null, core: [], later: [], runes: { primary: 'Domination', secondary: 'Sorcery', names: ['Electrocute'], winRate: 0.5, games: 9, page, ids: { primary: 8100, secondary: 8200, runes: [8112], shards: [5008] } } })
   expect(said).toContain('Electrocute')
-  expect(said).not.toMatch(/Dark Harvest|icon/)
+  expect(said).not.toMatch(/Dark Harvest|icon|8112/)
 })

@@ -4,7 +4,7 @@ import path from 'node:path'
 import { z } from 'zod'
 import type { Role } from '../../shared/types'
 
-const DIR = process.env.LEAGUE_DIR ?? 'C:\\Riot Games\\League of Legends'
+export const DIR = process.env.LEAGUE_DIR ?? 'C:\\Riot Games\\League of Legends'
 const ACTIVE = 2_000
 const IDLE = 8_000
 
@@ -14,20 +14,29 @@ const cell = z.object({ cellId: z.number(), championId: z.number().default(0), c
 export const sessionSchema = z.object({ localPlayerCellId: z.number(), myTeam: z.array(cell), theirTeam: z.array(cell) })
 
 /** Reads one page of the League client's local API. Null when the client has nothing there. */
-export async function readClient(url: string): Promise<unknown> {
+export const readClient = (url: string): Promise<unknown> => callClient('GET', url)
+
+/** Only the rune import uses anything but GET, and only when you press its button. */
+export async function callClient(method: 'GET' | 'POST' | 'DELETE', url: string, data?: unknown): Promise<unknown> {
   // The client writes a fresh port and password to this file each time it starts.
   const [, , port, password] = (await fs.readFile(path.join(DIR, 'lockfile'), 'utf8')).split(':')
   return new Promise((resolve, reject) => {
-    const req = https.get({
-      host: '127.0.0.1', port, path: url, timeout: 8_000, rejectUnauthorized: false,
-      headers: { accept: 'application/json', authorization: `Basic ${Buffer.from(`riot:${password}`).toString('base64')}` },
+    const req = https.request({
+      method, host: '127.0.0.1', port, path: url, timeout: 8_000, rejectUnauthorized: false,
+      headers: { accept: 'application/json', ...(data !== undefined && { 'content-type': 'application/json' }), authorization: `Basic ${Buffer.from(`riot:${password}`).toString('base64')}` },
     }, (res) => {
-      if (res.statusCode === 404) { res.resume(); return resolve(null) }
-      if (res.statusCode !== 200) { res.resume(); return reject(new Error(`The League client returned ${res.statusCode}`)) }
+      const ok = res.statusCode! >= 200 && res.statusCode! < 300
+      if (method === 'GET' && res.statusCode === 404) { res.resume(); return resolve(null) }
       let body = ''
-      res.setEncoding('utf8').on('data', (d) => { body += d }).on('end', () => { try { resolve(JSON.parse(body)) } catch (e) { reject(e as Error) } }).on('error', reject)
+      res.setEncoding('utf8').on('data', (d) => { body += d }).on('end', () => {
+        try {
+          const said = body ? JSON.parse(body) as { message?: unknown } : null
+          if (ok) resolve(said); else reject(new Error(typeof said?.message === 'string' ? said.message : `The League client returned ${res.statusCode}`))
+        } catch (e) { reject(ok ? e as Error : new Error(`The League client returned ${res.statusCode}`)) }
+      }).on('error', reject)
     })
     req.on('timeout', () => req.destroy(new Error('The League client did not answer'))).on('error', reject)
+    req.end(data === undefined ? undefined : JSON.stringify(data))
   })
 }
 

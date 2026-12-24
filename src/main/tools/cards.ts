@@ -1,4 +1,4 @@
-import { type BuildCard, type Card, type ChampionPage, type ChampionRow, type ChampionsCard, type Icon, type ItemsCard, type ItemSet, type MatchupCard, type RankGroup, type Rate, type Role, ROLES, type Pictures, type RunePage, type TierListCard } from '../../shared/types'
+import { type BuildCard, type Card, type ChampionPage, type ChampionRow, type ChampionsCard, type Icon, type ItemsCard, type ItemSet, type MatchupCard, type RankGroup, type Rate, type Role, ROLES, type Pictures, type RuneIds, type RunePage, type TierListCard } from '../../shared/types'
 import { type DataDragon, shard, SHARD_ROWS } from '../data/ddragon'
 import type { LaneRow, Opgg, OpggSet } from '../data/opgg'
 import { publicPatch } from '../knowledge'
@@ -8,6 +8,9 @@ const source = (rank: RankGroup) => `OP.GG, ranked, ${RANK[rank]}`
 const rate = (s: { play: number; win: number }): Rate => ({ winRate: s.play ? s.win / s.play : 0, games: s.play })
 
 /** Builds every stats card from real data. The AI only chooses which card and for whom. */
+const runeIds = (r: { primary_page_id?: number | null; secondary_page_id?: number | null; primary_rune_ids?: number[] | null; secondary_rune_ids?: number[] | null; stat_mod_ids?: number[] | null }): RuneIds | null =>
+  (r.primary_page_id && r.secondary_page_id && r.stat_mod_ids?.length === 3 ? { primary: r.primary_page_id, secondary: r.secondary_page_id, runes: [...(r.primary_rune_ids ?? []), ...(r.secondary_rune_ids ?? [])], shards: r.stat_mod_ids } : null)
+
 export class Cards {
   constructor(private dd: DataDragon, private opgg: Opgg) {}
 
@@ -73,7 +76,7 @@ export class Cards {
     const one = async (s?: OpggSet | null) => (s ? this.set(s) : null)
     return {
       type: 'build', role, ...meta, champion: icon, against,
-      runes: r ? { primary: r.primary_page_name, secondary: r.secondary_page_name, names: [...r.primary_rune_names, ...r.secondary_rune_names], winRate: r.play ? r.win / r.play : 0, games: r.play, page: await this.runePage(r) } : null,
+      runes: r ? { primary: r.primary_page_name, secondary: r.secondary_page_name, names: [...r.primary_rune_names, ...r.secondary_rune_names], winRate: r.play ? r.win / r.play : 0, games: r.play, page: await this.runePage(r), ids: runeIds(r) } : null,
       skillPath: path ? { order: path.order, ...rate(path) } : null,
       spells: spells ? { icons: await this.dd.summonerSpells(spells.ids), ...rate(spells) } : null,
       skillOrder: a.skill_masteries?.ids ?? g?.skill_masteries[0]?.ids ?? [],
@@ -168,5 +171,5 @@ export function rolesOf(name: string, lanes: { role: Role; rows: LaneRow[] }[]):
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`
 /** What the AI is told about a card: the same numbers the user sees, without image links. */
 export function describe(card: Card): string {
-  return JSON.stringify(card, (k, v) => (k === 'icon' || k === 'page' ? undefined : /Rate$/.test(k) && typeof v === 'number' ? pct(v) : v))
+  return JSON.stringify(card, (k, v) => (k === 'icon' || k === 'page' || k === 'ids' ? undefined : /Rate$/.test(k) && typeof v === 'number' ? pct(v) : v))
 }

@@ -15,6 +15,7 @@ import { LeagueClient } from './league/client'
 import { ChatCheck } from './league/chat-check'
 import { gameText } from './league/digest'
 import { LiveGame } from './league/live'
+import { Imports } from './league/imports'
 import { Overlay, type OverlayPrefs } from './overlay'
 import { OVERLAY_ACTIONS, RANKS, REGIONS, ROLES, TABS, type Choice, type View } from '../shared/types'
 import { Store } from './store'
@@ -138,6 +139,10 @@ void app.whenReady().then(async () => {
     return knowledge.propose(livePatch, (prompt, schema) => ai.complete(prompt, schema))
   })
   ipcMain.handle('approve-rules', () => knowledge.approve())
+  const imports = new Imports(dd)
+  const num = z.number().int().positive(), name = z.string().min(1).max(80)
+  ipcMain.handle('import-runes', (_e, r) => imports.runes(z.object({ title: name, primary: num, secondary: num, runes: z.array(num).max(6), shards: z.array(num).max(3) }).parse(r)))
+  ipcMain.handle('import-items', (_e, s) => imports.items(z.object({ champion, title: name, blocks: z.array(z.object({ title: name, items: z.array(num).max(20) })).max(12) }).parse(s)))
   ipcMain.handle('overlay-state', () => overlay.current())
   ipcMain.handle('overlay-act', (_e, a) => overlay.act(z.enum(OVERLAY_ACTIONS).parse(a)))
   ipcMain.handle('overlay-ask', (_e, q) => overlay.quick(z.number().int().min(0).max(3).parse(q)))

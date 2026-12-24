@@ -7,7 +7,7 @@ const HOUR = 3_600_000
 interface RawChampion { id: string; key: string; name: string }
 interface RawItem {
   name: string; description: string; from?: string[]; into?: string[]
-  gold: { base: number; total: number; purchasable: boolean }; maps: Record<string, boolean>
+  gold: { base: number; total: number; purchasable: boolean }; specialRecipe?: number; maps: Record<string, boolean>
 }
 interface RawSpell { image: { full: string }; name: string; description: string; cooldownBurn: string; costBurn: string }
 export interface Champion { id: string; key: number; name: string; opgg: string }
@@ -101,11 +101,28 @@ export class DataDragon {
     const at = <T extends { icon: string }>(x: T) => ({ ...x, icon: `${CDN}/cdn/img/${x.icon}` })
     return raw.map((t) => ({ ...at(t), slots: t.slots.map((s) => s.runes.map(at)) }))
   }
+  /** Nine rune ids in the order the client wants: four from the first tree, two from the second, then three shards. */
+  async runeOrder(r: { primary: number; secondary: number; runes: number[]; shards: number[] }): Promise<number[]> {
+    const trees = await this.runeTrees()
+    const picked = (tree: number, skip: number) => (trees.find((t) => t.id === tree)?.slots.slice(skip) ?? []).flatMap((row) => row.filter((x) => r.runes.includes(x.id)).map((x) => x.id))
+    const [first, second] = [picked(r.primary, 0), picked(r.secondary, 1)]
+    if (first.length !== 4 || second.length !== 2 || r.shards.length !== 3 || !r.shards.every((s, i) => SHARD_ROWS[i]!.includes(s))) throw new Error('This rune page is incomplete, so it was not imported.')
+    return [...first, ...second, ...r.shards]
+  }
   async profileIcon(id: number): Promise<string> { return `${CDN}/cdn/${await this.version()}/img/profileicon/${id}.png` }
 
   async items(): Promise<Item[]> {
     const raw = await this.file<Record<string, RawItem>>('item')
     return Object.entries(raw).filter(([, i]) => i.maps['11']).map(([id, i]) => ({ id: Number(id), name: plain(i.name), gold: i.gold.total, ...splitItem(i.description) }))
+  }
+  /** Items as the shop sells them: ones that only upgrade from another, like Muramana, become the one you buy. */
+  async buyable(ids: number[]): Promise<number[]> {
+    const raw = await this.file<Record<string, RawItem>>('item')
+    return ids.flatMap((id) => {
+      let at = id, item = raw[at]
+      for (let i = 0; i < 3 && item && !item.gold.purchasable; i++) { at = item.specialRecipe ?? 0; item = raw[at] }
+      return item?.gold.purchasable ? [at] : []
+    })
   }
   async item(query: string): Promise<Item> {
     const q = squash(query)
