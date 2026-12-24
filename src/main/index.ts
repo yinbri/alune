@@ -25,6 +25,8 @@ import { createTools } from './tools/tools'
 
 const home = process.env.LEAGUE_COMPANION_HOME ?? path.join(os.homedir(), '.league-companion')
 app.setPath('userData', path.join(home, 'window'))
+// Matches the desktop shortcut, so Windows shows them as one app in the taskbar.
+app.setAppUserModelId('alune')
 if (!app.requestSingleInstanceLock()) app.exit(0)
 
 const preload = path.join(import.meta.dirname, '../preload/index.cjs')
@@ -47,8 +49,8 @@ const buttons = () => ({ color: sideColor(), symbolColor: nativeTheme.shouldUseD
 
 function createWindow() {
   win = new BrowserWindow({
-    icon: path.join(app.getAppPath(), process.env.ELECTRON_RENDERER_URL ? 'src/renderer/public' : 'out/renderer', 'minion.png'),
-    width: 1360, height: 860, minWidth: 420, minHeight: 480, backgroundColor: sideColor(), ...(glass && { backgroundMaterial: 'mica' as const }), autoHideMenuBar: true, title: 'League Companion',
+    icon: path.join(app.getAppPath(), process.env.ELECTRON_RENDERER_URL ? 'src/renderer/public' : 'out/renderer', 'icon.ico'),
+    width: 1360, height: 860, minWidth: 420, minHeight: 480, backgroundColor: sideColor(), ...(glass && { backgroundMaterial: 'mica' as const }), autoHideMenuBar: true, title: 'Alune',
     titleBarStyle: 'hidden', titleBarOverlay: buttons(),
     webPreferences: { preload, sandbox: true },
   })
