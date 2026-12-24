@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
+import { itemsOf, runesOf } from '../../../shared/import'
 import type { BuildCard, Card, ChampionsCard, GameCard, Icon, ItemsCard, ItemSet, MatchupCard, OptionsCard, Rate, Role, RunePage, TeamState, TierListCard, WorthCard } from '../../../shared/types'
+import { Icon as Glyph } from '../icons'
 
 export const pct = (n: number, digits = 1) => `${(n * 100).toFixed(digits)}%`
 /** Pick and ban rates come rounded to whole percents. */
@@ -97,8 +99,28 @@ const SkillPath = ({ order }: { order: string[] }) => (
   </div>
 )
 
+/** Puts this build into League. Hidden in the overlay, since runes are locked once a game starts. */
+function Imports({ c }: { c: BuildCard }) {
+  const runes = runesOf(c, ROLE[c.role]), items = itemsOf(c, ROLE[c.role])
+  const [done, setDone] = useState<Record<string, string>>({})
+  const [error, setError] = useState('')
+  const run = async (what: 'runes' | 'items', go: () => Promise<void>) => {
+    setError('')
+    setDone((d) => ({ ...d, [what]: 'Importing…' }))
+    try { await go(); setDone((d) => ({ ...d, [what]: 'Imported' })) } catch (e) { setDone((d) => ({ ...d, [what]: '' })); setError((e as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')) }
+  }
+  return (
+    <div className="imports">
+      {runes && <button disabled={done.runes === 'Importing…'} onClick={() => void run('runes', () => window.companion.importRunes(runes))} title="Adds a rune page in the League client and selects it"><Glyph name={done.runes === 'Imported' ? 'check' : 'import'} />{done.runes || 'Import runes'}</button>}
+      {items && <button disabled={done.items === 'Importing…'} onClick={() => void run('items', () => window.companion.importItems(items))} title={`Adds an item set for ${c.champion.name} to the in-game shop`}><Glyph name={done.items === 'Imported' ? 'check' : 'import'} />{done.items || 'Import items'}</button>}
+      {error && <p className="error" role="alert">{error}</p>}
+    </div>
+  )
+}
+
 const Build = ({ c }: { c: BuildCard }) => (
   <Frame title={<span className="champ"><Img of={c.champion} size={36} />{c.champion.name}{c.against && ` into ${c.against.name}`}</span>} side={ROLE[c.role]} meta={c}>
+    <Imports c={c} />
     {c.runes && <div className="runes"><h4>Runes</h4>{c.runes.page ? <Runes page={c.runes.page} /> : <p><b>{c.runes.names[0]}</b> · {c.runes.names.slice(1).join(' · ')}</p>}<p className="muted">{c.runes.primary} + {c.runes.secondary} · {pct(c.runes.winRate)} · <Games games={c.runes.games} /></p></div>}
     {c.skillOrder.length > 0 && <div className="skills"><h4>Skills</h4><p><b>Max</b> {c.skillOrder.join(' → ')}</p>{c.skillPath && <><SkillPath order={c.skillPath.order} /><p className="muted">Most common order in <Games games={c.skillPath.games} /></p></>}</div>}
     {c.spells && c.spells.icons.length > 0 && <><h4>Spells</h4><Set set={{ ...c.spells, items: c.spells.icons, pickRate: 0 }} /></>}

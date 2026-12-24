@@ -419,3 +419,6 @@ code { font: .9em var(--mono); background: var(--raised); padding: 2px 6px; bord
 .model-list { display: grid; max-height: 340px; overflow-y: auto; margin: -4px; } .model-list > span { padding: 4px 10px 6px; font-size: .8125rem; }
 .model-list button { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; border: 0; border-radius: 10px; background: none; text-align: left; font-size: .875rem; } .model-list button:hover { background: var(--raised); } .model-list small { display: block; font-size: .75rem; }
 @media (prefers-reduced-motion: reduce) { .effort-fill, .effort::after { transition: none; } }
+
+/* Putting a build into League */
+.imports { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .imports button { display: inline-flex; align-items: center; gap: 6px; } .imports .error { flex-basis: 100%; } .hud .imports { display: none; }

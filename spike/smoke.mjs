@@ -44,6 +44,11 @@ for (const p of pages) {
     console.log('emerald:', await seen(page))
     await seen("(()=>{const e=document.querySelector('.rank');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,'gold');e.dispatchEvent(new Event('change',{bubbles:true}))})()"); await until("/GOLD/i.test(document.querySelector('.split .card footer')?.textContent)")
     console.log('gold:', await seen(page))
+    if (!process.env.REAL) {
+      // Imports go to the stand-in client only, never the real one.
+      await seen("document.querySelectorAll('.imports')[0].querySelectorAll('button').forEach(b=>b.click())"); await sleep(1500)
+      console.log('imports:', await seen("document.querySelector('.imports').innerText"), JSON.stringify(client.pages().map((p) => [p.name, p.selectedPerkIds?.length])), fs.readdirSync(path.resolve('spike/work/client/Config/Champions'), { recursive: true }).filter((f) => f.endsWith('.json')))
+    }
     await seen("document.querySelectorAll('.tab')[3].click()"); await until("document.querySelectorAll('.tiers tbody tr').length>30")
     const list = "JSON.stringify({rows:document.querySelectorAll('.tiers tbody tr').length,weak:document.querySelectorAll('.weak img').length})"
     // A covered window doesn't draw, and rows only load once drawn.
