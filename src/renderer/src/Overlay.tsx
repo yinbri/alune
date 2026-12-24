@@ -62,7 +62,7 @@ export function Overlay() {
         <form onSubmit={(e) => {
           e.preventDefault()
           if (!draft.trim() || status !== null || ai.state !== 'ready') return
-          void api.ask(state.conversationId, draft, 'fast').catch(() => {})
+          void api.ask(state.conversationId, draft).catch(() => {})
           setDraft('')
           void api.closeTyping()
         }}>

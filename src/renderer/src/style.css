@@ -377,3 +377,23 @@ code { font: .9em var(--mono); background: var(--raised); padding: 2px 6px; bord
 .a-note, .a-source { font-size: .8125rem; }
 .mention { display: inline-flex; align-items: center; gap: 5px; vertical-align: bottom; font-weight: 500; } .mention img { border-radius: 5px; }
 .msg.live .a-card, .msg.live .a-stat, .msg.live .a-bars, .msg.live .a-pick { animation: fade .3s ease-out both; }
+
+/* The model picker opens in the top layer, above the button, or below it when there's no room. */
+.composer-row { justify-content: flex-end; gap: 8px; }
+.model-button { anchor-name: --model; display: flex; align-items: center; gap: 5px; padding: 5px 12px; border-color: transparent; border-radius: 999px; background: none; font-size: .8125rem; white-space: nowrap; }
+.model-button:hover, .model-button:has(+ :popover-open) { background: var(--raised); }
+.model-pop { position: fixed; position-anchor: --model; position-area: top span-left; position-try-fallbacks: flip-block; margin: 8px 0; inset: auto; width: 280px; max-width: calc(100vw - 24px); padding: 12px; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 12px 32px -8px rgb(0 0 0 / .28); }
+.model-effort { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 10px 4px; }
+.model-pop .icon-only { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); }
+.model-pop .icon-only:hover:not(:disabled), .model-pop .icon-only[aria-pressed=true] { background: var(--raised); color: var(--text); } .model-pop .icon-only[aria-pressed=true] path { fill: currentColor; }
+.model-now { display: grid; justify-items: center; gap: 1px; } .model-now strong { font-weight: 600; }
+.model-now button { display: flex; align-items: center; gap: 2px; padding: 1px 6px; border: 0; background: none; font-size: .8125rem; }
+.model-note { grid-column: 1 / -1; text-align: center; font-size: .8125rem; }
+.effort { --knob: 26px; grid-column: 1 / -1; position: relative; height: var(--knob); border-radius: 999px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); }
+.effort-fill { position: absolute; inset: 0 auto 0 0; width: calc(var(--knob) + (100% - var(--knob)) * var(--at)); border-radius: 999px; background: var(--text); transition: width .18s var(--ease); }
+.effort-dots { position: absolute; inset: 0 calc(var(--knob) / 2 - 2px); display: flex; justify-content: space-between; align-items: center; } .effort-dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--muted); } .effort-dots i.under { background: var(--surface); opacity: .6; }
+.effort::after { content: ''; position: absolute; top: 2px; left: calc(2px + (100% - var(--knob)) * var(--at)); width: calc(var(--knob) - 4px); height: calc(var(--knob) - 4px); border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 2px var(--text); transition: left .18s var(--ease); pointer-events: none; }
+.effort input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; } .effort:has(:focus-visible) { outline: 2px solid var(--text); outline-offset: 3px; }
+.model-list { display: grid; max-height: 340px; overflow-y: auto; margin: -4px; } .model-list > span { padding: 4px 10px 6px; font-size: .8125rem; }
+.model-list button { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; border: 0; border-radius: 10px; background: none; text-align: left; font-size: .875rem; } .model-list button:hover { background: var(--raised); } .model-list small { display: block; font-size: .75rem; }
+@media (prefers-reduced-motion: reduce) { .effort-fill, .effort::after { transition: none; } }
