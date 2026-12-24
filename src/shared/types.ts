@@ -145,8 +145,11 @@ export type ChatEvent = { conversationId: string } & (
   | { type: 'done'; error?: string }
 )
 
-export type Speed = 'fast' | 'deep'
-export interface AiStatus { state: 'starting' | 'signed-out' | 'ready' | 'error'; detail?: string }
+/** A model your Codex login offers. `fast` means it can run at twice the speed for more of your limit. */
+export interface Model { id: string; name: string; efforts: string[]; fast: boolean }
+export interface Choice { model: string; effort: string; fast: boolean }
+export interface Picker { models: Model[]; choice: Choice; standard: Choice }
+export interface AiStatus { state: 'starting' | 'signed-out' | 'ready' | 'error'; detail?: string; picker?: Picker }
 
 /** Pictures by name in lower case, for answers that mention a champion or item. */
 export interface Pictures { champions: Record<string, Icon>; items: Record<string, Icon> }
@@ -154,8 +157,10 @@ export interface Pictures { champions: Record<string, Icon>; items: Record<strin
 export interface CompanionApi {
   pictures(): Promise<Pictures>
   aiStatus(): Promise<AiStatus>
+  /** Used for every question from now on, in the overlay too. Null goes back to the default. */
+  chooseModel(choice: Choice | null): Promise<void>
   reconnect(): Promise<void>
-  ask(conversationId: string, text: string, speed: Speed, view?: View): Promise<void>
+  ask(conversationId: string, text: string, view?: View): Promise<void>
   stop(): Promise<void>
   conversations(): Promise<Conversation[]>
   messages(id: string): Promise<Message[]>

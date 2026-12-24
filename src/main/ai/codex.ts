@@ -1,19 +1,23 @@
 import { type ChildProcess, spawn } from 'node:child_process'
 import fs from 'node:fs'
 import readline from 'node:readline'
-import type { AiStatus, Speed } from '../../shared/types'
+import type { AiStatus, Choice, Model } from '../../shared/types'
 import type { ToolServer } from '../tools/server'
 import type { AiEvent, AiProvider } from './provider'
 
 /** Every built-in ability that isn't needed to talk about League is switched off. */
 const DISABLED = ['shell_tool', 'unified_exec', 'apps', 'plugins', 'hooks', 'multi_agent', 'browser_use', 'computer_use', 'in_app_browser', 'image_generation', 'view_image', 'goals', 'tool_suggest', 'sleep_tool']
-const MODELS: Record<Speed, { model: string; effort: string }> = {
-  fast: { model: 'gpt-6.1-terra', effort: 'low' },
-  deep: { model: 'gpt-6.3-astra', effort: 'medium' },
-}
+/** The newest Sol on medium, until you pick something else. Codex lists the newest models first. */
+const isStandard = (m: { id: string }) => m.id.endsWith('-sol')
+const EFFORT = 'medium'
+/** "Persistent" is for jobs that run on by themselves, which a chat answer isn't. */
+const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max', 'ultra']
+const SLOW = ['xhigh', 'max', 'ultra']
+/** What Codex calls its faster, costlier service. */
+const FAST = 'priority'
 const TOKEN_VAR = 'LEAGUE_COMPANION_TOOL_TOKEN'
 
-interface Options { workspace: string; tools: ToolServer; toolStatus(name: string): string | undefined; instructions(): string; onStatus(s: AiStatus): void }
+interface Options { workspace: string; tools: ToolServer; toolStatus(name: string): string | undefined; instructions(): string; onStatus(s: AiStatus): void; choice: { load(): Choice | null; save(c: Choice | null): void } }
 interface Turn { threadId: string; turnId?: string; onEvent(e: AiEvent): void; finish(error?: string): void }
 
 export class CodexProvider implements AiProvider {
@@ -23,7 +27,8 @@ export class CodexProvider implements AiProvider {
   private waiting = new Map<number, { resolve(v: any): void; reject(e: Error): void }>()
   private loaded = new Set<string>()
   private turn?: Turn
-  private models: { id: string; isDefault: boolean }[] = []
+  private models: Model[] = []
+  private standard: Choice = { model: '', effort: EFFORT, fast: false }
   private stopping = false
   /** Tools you've connected to Codex yourself. They stay off in this app. */
   private yourTools: string[] = []
@@ -70,8 +75,25 @@ export class CodexProvider implements AiProvider {
   private async refreshAccount() {
     const { account } = await this.call('account/read', { refreshToken: false })
     if (!account) return this.setStatus({ state: 'signed-out' })
-    this.models = (await this.call('model/list', {})).data
-    this.setStatus({ state: 'ready' })
+    const { data } = await this.call('model/list', {})
+    this.models = data.filter((m: any) => !m.hidden).map((m: any): Model => ({
+      id: m.id, name: m.displayName.replace(/-(?=[A-Z][a-z])/, ' '),
+      efforts: EFFORTS.filter((e) => m.supportedReasoningEfforts.some((r: any) => r.reasoningEffort === e)), fast: !!m.serviceTiers?.some((t: any) => t.id === FAST),
+    }))
+    const usual = this.models.find(isStandard) ?? this.models.find((m) => data.some((d: any) => d.id === m.id && d.isDefault)) ?? this.models[0]
+    this.standard = this.fit({ model: usual?.id ?? '', effort: EFFORT, fast: false })
+    this.ready()
+  }
+  private ready() { this.setStatus({ state: 'ready', picker: { models: this.models, choice: this.choice(), standard: this.standard } }) }
+  /** Models differ in what they offer, and one you picked can be retired. */
+  private fit(c: Choice): Choice {
+    const m = this.models.find((x) => x.id === c.model)
+    return m ? { model: m.id, effort: m.efforts.includes(c.effort) ? c.effort : m.efforts.includes(EFFORT) ? EFFORT : (m.efforts.at(-1) ?? EFFORT), fast: c.fast && m.fast } : this.standard
+  }
+  private choice(): Choice { const c = this.opts.choice.load(); return c ? this.fit(c) : this.standard }
+  choose(c: Choice | null): void {
+    this.opts.choice.save(c && this.fit(c))
+    if (this.status.state === 'ready') this.ready()
   }
 
   /** Starts Codex again, so a login made since then is picked up. */
@@ -139,13 +161,13 @@ export class CodexProvider implements AiProvider {
     return thread.id
   }
 
-  async send(q: { threadId: string | null; history: string; text: string; speed: Speed }, onThread: (id: string) => void, onEvent: (e: AiEvent) => void): Promise<void> {
+  async send(q: { threadId: string | null; history: string; text: string }, onThread: (id: string) => void, onEvent: (e: AiEvent) => void): Promise<void> {
     if (this.turn) throw new Error('Still answering the last question.')
     const known = q.threadId && this.loaded.has(q.threadId) ? q.threadId : null
     const threadId = known ?? await this.newThread()
     if (!known) onThread(threadId)
     // A new thread has no memory, so it gets the earlier messages with the question.
-    await this.run(threadId, known || !q.history ? q.text : `EARLIER IN THIS CHAT\n${q.history}\n\n${q.text}`, q.speed, onEvent)
+    await this.run(threadId, known || !q.history ? q.text : `EARLIER IN THIS CHAT\n${q.history}\n\n${q.text}`, onEvent)
   }
 
   async complete(prompt: string, schema: object): Promise<string> {
@@ -154,7 +176,7 @@ export class CodexProvider implements AiProvider {
     let out = ''
     let item = ''
     let error: string | undefined
-    await this.run(thread.id, prompt, 'deep', (e) => {
+    await this.run(thread.id, prompt, (e) => {
       if (e.type === 'text') { out = e.itemId === item ? out + e.delta : e.delta; item = e.itemId }
       if (e.type === 'done') error = e.error
     }, schema)
@@ -162,10 +184,9 @@ export class CodexProvider implements AiProvider {
     return out
   }
 
-  private async run(threadId: string, text: string, speed: Speed, onEvent: (e: AiEvent) => void, outputSchema?: object): Promise<void> {
+  private async run(threadId: string, text: string, onEvent: (e: AiEvent) => void, outputSchema?: object): Promise<void> {
     if (this.turn) throw new Error('Still answering the last question.')
-    const { model, effort } = MODELS[speed]
-    const known = this.models.some((m) => m.id === model)
+    const { model, effort, fast } = this.choice()
     await new Promise<void>((resolve) => {
       let finished = false
       const finish = (error?: string) => {
@@ -176,9 +197,9 @@ export class CodexProvider implements AiProvider {
         onEvent({ type: 'done', error })
         resolve()
       }
-      const timer = setTimeout(() => { void this.interrupt(); finish('This took too long, so it was stopped.') }, 180_000)
+      const timer = setTimeout(() => { void this.interrupt(); finish('This took too long, so it was stopped.') }, SLOW.includes(effort) ? 600_000 : 180_000)
       this.turn = { threadId, onEvent, finish }
-      this.call('turn/start', { threadId, input: [{ type: 'text', text, text_elements: [] }], effort, ...(outputSchema && { outputSchema }), ...(known && { model }) })
+      this.call('turn/start', { threadId, input: [{ type: 'text', text, text_elements: [] }], effort, serviceTier: fast ? FAST : null, ...(outputSchema && { outputSchema }), ...(model && { model }) })
         .then((r) => { if (this.turn?.threadId === threadId) this.turn.turnId ??= r.turn?.id }, (e) => finish(e.message))
     })
   }

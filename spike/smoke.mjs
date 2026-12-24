@@ -72,6 +72,19 @@ for (const p of pages) {
       const r=navigator.windowControlsOverlay.getTitlebarAreaRect(),b=[...document.querySelectorAll('.bar button')].at(-1).getBoundingClientRect();o.push(navigator.windowControlsOverlay.visible,r.width,r.height,innerWidth,b.right<=r.right);document.querySelectorAll('.tab')[2].click();await nap();o.push([...document.querySelectorAll('.bar button')].at(-1).getBoundingClientRect().right<=r.right);return JSON.stringify(o)`))
     if (process.env.HOLD) await sleep(Number(process.env.HOLD))
   }
+  if (name === 'main') {
+    // Moves the real slider and switches model, then goes back to the default. Asks nothing.
+    const seen = (expression) => call('Runtime.evaluate', { expression, awaitPromise: true }).then((r) => r.result.value)
+    const label = "document.querySelector('.model-button')?.getAttribute('aria-label')"
+    await seen("document.querySelectorAll('.tab')[0].click()"); await sleep(400)
+    const steps = [await seen(label)]
+    await seen("document.querySelector('.model-button').click();(()=>{const e=document.querySelector('.effort input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,'2');e.dispatchEvent(new Event('input',{bubbles:true}))})()"); await sleep(300); steps.push(await seen(label))
+    await seen("document.querySelector('.model-now button').click()"); await sleep(200)
+    await seen("document.querySelectorAll('.model-list button')[1].click()"); await sleep(300); steps.push(await seen(label))
+    steps.push(await seen("window.companion.aiStatus().then((s)=>JSON.stringify(s.picker.choice))"))
+    await seen("document.querySelector('[aria-label=\"Back to default\"]').click()"); await sleep(300); steps.push(await seen(label))
+    console.log('model picker:', JSON.stringify(steps))
+  }
   if (name === 'main' && process.env.HOME_ASK) {
     // Asks from the box on Home, with another chat already open, and expects the answer full size, listed in the sidebar.
     const seen = (expression) => call('Runtime.evaluate', { expression, awaitPromise: true }).then((r) => r.result.value)
@@ -84,7 +97,7 @@ for (const p of pages) {
   if (name === 'main' && process.env.ASK) {
     // A real question about the page that's open, through the real AI.
     const [text, view] = JSON.parse(process.env.ASK)
-    await call('Runtime.evaluate', { awaitPromise: true, expression: `window.companion.ask(crypto.randomUUID(), ${JSON.stringify(text)}, 'fast', ${JSON.stringify(view)})` })
+    await call('Runtime.evaluate', { awaitPromise: true, expression: `window.companion.ask(crypto.randomUUID(), ${JSON.stringify(text)}, ${JSON.stringify(view)})` })
     await sleep(22000)
     if (process.env.REAL) console.log('answer:', (await call('Runtime.evaluate', { expression: "window.companion.conversations().then(async (l) => { const m = (await window.companion.messages(l[0].id)).at(-1); return JSON.stringify({ role: m.role, parts: m.parts.map((p) => (p.kind === 'card' ? p.card.type : p.kind === 'data' ? 'facts ' + p.name : p.text.length + ' letters')), error: !!m.error }) })", awaitPromise: true })).result.value)
     else console.log('answer:', (await call('Runtime.evaluate', { expression: "window.companion.conversations().then(async (l) => JSON.stringify((await window.companion.messages(l[0].id)).at(-1)).slice(0, 1500))", awaitPromise: true })).result.value)

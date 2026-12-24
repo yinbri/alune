@@ -1,4 +1,4 @@
-import type { AiStatus, Speed } from '../../shared/types'
+import type { AiStatus, Choice } from '../../shared/types'
 
 export type AiEvent =
   | { type: 'text'; itemId: string; delta: string }
@@ -12,7 +12,8 @@ export interface AiProvider {
   /** Starts the AI again, to pick up a new login. */
   reconnect(): Promise<void>
   /** Runs one question to completion and returns the thread it ran on. */
-  send(q: { threadId: string | null; history: string; text: string; speed: Speed }, onThread: (id: string) => void, onEvent: (e: AiEvent) => void): Promise<void>
+  choose(choice: Choice | null): void
+  send(q: { threadId: string | null; history: string; text: string }, onThread: (id: string) => void, onEvent: (e: AiEvent) => void): Promise<void>
   /** Answers one prompt as JSON in a separate thread with no tools or web access. */
   complete(prompt: string, schema: object): Promise<string>
   interrupt(): Promise<void>

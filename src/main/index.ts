@@ -16,7 +16,7 @@ import { ChatCheck } from './league/chat-check'
 import { gameText } from './league/digest'
 import { LiveGame } from './league/live'
 import { Overlay } from './overlay'
-import { RANKS, REGIONS, ROLES, TABS, type View } from '../shared/types'
+import { RANKS, REGIONS, ROLES, TABS, type Choice, type View } from '../shared/types'
 import { Store } from './store'
 import { Cards } from './tools/cards'
 import { startToolServer } from './tools/server'
@@ -87,6 +87,7 @@ void app.whenReady().then(async () => {
   const server = await startToolServer(tools)
   const ai = new CodexProvider({
     workspace: path.join(home, 'workspace'), tools: server, toolStatus: (n) => tools.find((t) => t.name === n)?.status, onStatus: (s) => send('ai-status', s),
+    choice: { load: () => store.saved<Choice>('model'), save: (c) => (c ? store.save('model', c) : store.forget('model')) },
     instructions: () => instructions(knowledge.text(), livePatch ? publicPatch(livePatch) : 'unknown'),
   })
   const chat = new Chat(store, ai, (e) => send('chat', e), async (view) => {
@@ -101,16 +102,17 @@ void app.whenReady().then(async () => {
   }
   const overlay = new Overlay((w) => load(w, 'overlay'), preload, (id, question) => {
     if (chat.busy) return
-    chat.ask(id, question, 'fast').catch((e: Error) => { overlay.send('chat', { conversationId: id, type: 'start', question }); overlay.send('chat', { conversationId: id, type: 'done', error: e.message }) })
+    chat.ask(id, question).catch((e: Error) => { overlay.send('chat', { conversationId: id, type: 'start', question }); overlay.send('chat', { conversationId: id, type: 'done', error: e.message }) })
   })
 
   const id = z.uuid()
   ipcMain.handle('ai-status', () => ai.status)
+  ipcMain.handle('choose-model', (_e, c) => ai.choose(z.object({ model: z.string(), effort: z.string(), fast: z.boolean() }).nullable().parse(c)))
   ipcMain.handle('reconnect', () => ai.reconnect())
   const champion = z.string().min(1).max(40)
   const role = z.enum(ROLES)
   const view = z.object({ tab: z.enum(TABS), champion: champion.optional(), role: role.optional(), game: z.number().int().optional() })
-  ipcMain.handle('ask', (_e, c, text, speed, v) => chat.ask(id.parse(c), z.string().trim().min(1).max(4000).parse(text), z.enum(['fast', 'deep']).parse(speed), view.optional().parse(v)))
+  ipcMain.handle('ask', (_e, c, text, v) => chat.ask(id.parse(c), z.string().trim().min(1).max(4000).parse(text), view.optional().parse(v)))
   ipcMain.handle('pictures', () => cards.pictures())
   ipcMain.handle('profile', () => profile.current())
   ipcMain.handle('link-account', (_e, r, region) => profile.link(z.string().max(60).parse(r), z.enum(REGIONS).parse(region)))
