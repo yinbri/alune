@@ -18,6 +18,14 @@ const LABEL: Record<Tab, string> = { home: 'Home', live: 'Live game', champions:
 const NAV = TABS.filter((t) => t !== 'chat')
 const NARROW = 1000
 
+/** Whether the in-game overlay opens at all. It can be switched mid-game too. */
+function OverlaySwitch() {
+  const [on, setOn] = useState<boolean | null>(null)
+  useEffect(() => { void api.overlayOn().then(setOn) }, [])
+  const flip = () => { const next = !on; setOn(next); void api.setOverlayOn(next) }
+  return <button className="theme overlay-switch" role="switch" aria-checked={!!on} disabled={on === null} onClick={flip} title="Show the overlay in games"><Icon name="layers" /><span>In-game overlay</span><i className="switch" /></button>
+}
+
 export function App() {
   const [trail, setTrail] = useState<Trail>({ places: [{ tab: 'home' }], at: 0 })
   const view = here(trail)
@@ -110,6 +118,7 @@ export function App() {
         ))}
         <ChatList s={s} open={view.tab === 'chat'} onOpen={openChat} onHome={() => setView({ tab: 'home' })} onRemove={(chat) => setTrail((t) => forget(t, chat))} />
         <button className="theme" onClick={toggleTheme} title="Light or dark"><Icon name="contrast" /><span>Light or dark</span></button>
+        <OverlaySwitch />
         <p className="legal">{LEGAL}</p>
         <AccountButton profile={profile} onOpen={() => setAccount(true)} />
       </nav>}
