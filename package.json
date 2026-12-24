@@ -13,6 +13,7 @@
     "test": "cross-env ELECTRON_RUN_AS_NODE=1 electron node_modules/vitest/vitest.mjs run",
     "test:live": "cross-env LIVE=1 npm test",
     "test:ai": "cross-env AI=1 npm test -- test/ai.test.ts",
+    "shortcut": "electron spike/shortcut.cjs",
     "shots": "electron spike/shot.cjs",
     "test:stream": "electron spike/stream.cjs"
   },

@@ -90,6 +90,7 @@ The [Electron main process](src/main) handles League, Codex and SQLite. The [Rea
 | `npm test` | Run the default test suite |
 | `npm run build` | Compile the desktop app into `out/` |
 | `npm start` | Launch the compiled app |
+| `npm run shortcut` | Put a shortcut on the desktop. Run it again if you move this folder |
 
 Found a bug? [Open an issue](https://github.com/yinbri/alune/issues/new) with the steps to reproduce it and the League patch. Remove account details from screenshots and logs.
 
