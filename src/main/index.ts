@@ -46,6 +46,7 @@ const buttons = () => ({ color: sideColor(), symbolColor: nativeTheme.shouldUseD
 
 function createWindow() {
   win = new BrowserWindow({
+    icon: path.join(app.getAppPath(), process.env.ELECTRON_RENDERER_URL ? 'src/renderer/public' : 'out/renderer', 'minion.png'),
     width: 1360, height: 860, minWidth: 420, minHeight: 480, backgroundColor: sideColor(), ...(glass && { backgroundMaterial: 'mica' as const }), autoHideMenuBar: true, title: 'League Companion',
     titleBarStyle: 'hidden', titleBarOverlay: buttons(),
     webPreferences: { preload, sandbox: true },

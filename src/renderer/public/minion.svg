@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="512" height="512">
+  <title>League Companion</title>
+  <style>
+    .eyes { transform-origin: 64px 73px }
+    #asleep:target ~ .eyes { transform: translateY(6px) scaleY(.18) }
+    @media (prefers-reduced-motion: no-preference) {
+      #idle:target ~ .eyes { animation: blink 5s infinite }
+      #thinking:target ~ .eyes { animation: look 1.6s ease-in-out infinite }
+      @keyframes blink { 0%, 94%, 100% { transform: none } 97% { transform: scaleY(.12) } }
+      @keyframes look { 0%, 100% { transform: translate(-5px,-3px) } 50% { transform: translate(5px,-3px) } }
+    }
+  </style>
+  <g id="idle"/><g id="asleep"/><g id="thinking"/>
+  <!-- Folded hood -->
+  <path fill="#101c40" d="M5 81 17 42Q20 33 29 27L62 6Q68 2 76 5L99 15Q105 18 108 26L123 80Q126 89 119 96L99 114 64 126 29 114 9 96Q2 90 5 81Z"/>
+  <path fill="#3566df" d="M10 82 22 43Q24 36 32 31L66 10Q70 7 76 10L96 19Q101 21 103 28L118 81 96 64 72 35 42 43Z"/>
+  <path fill="#64bafe" d="M10 82 22 43Q24 36 32 31L66 10Q70 7 76 10L96 19 71 15 30 42Z"/>
+  <path fill="#2142a6" d="M71 15 96 19Q101 21 103 28L118 81 90 47 80 26Z"/>
+  <path fill="#162e77" d="M10 82 27 55 40 45 89 45 118 81Q121 87 115 93L96 110 64 120 32 110 13 92Q8 88 10 82Z"/>
+  <path fill="#427cf4" d="M10 82 40 103 57 117 32 110 13 92Q8 88 10 82ZM118 81 86 104 71 117 96 110 115 93Q121 87 118 81Z"/>
+  <path fill="none" stroke="#122757" stroke-width="5" stroke-linecap="round" d="M83 23 90 31M94 28 100 35"/>
+  <!-- Beveled mask -->
+  <path fill="#101c40" d="M16 62 34 38 64 32 94 38 112 62 107 96 91 109 64 116 37 109 21 96Z"/>
+  <path fill="#799cc3" d="M21 64 37 43 64 37 91 43 107 64 102 93 89 104 64 111 39 104 26 93Z"/>
+  <path fill="#f3fcff" d="M21 64 37 43 64 37 91 43 107 64 94 65 64 51 33 65Z"/>
+  <path fill="#b2d6ed" d="M21 64 34 59 41 96 26 93Z"/>
+  <path fill="#5275a3" d="M107 64 94 59 87 96 102 93Z"/>
+  <path fill="#d7edfb" d="M32 61 41 49 64 44 87 49 96 61 92 90 84 97 64 102 44 97 36 90Z"/>
+  <path fill="#bfdbef" d="M64 44 87 49 96 61 92 90 84 97 64 102 70 76Z"/>
+  <path fill="#fff" d="M41 49 64 44 58 54 32 61Z"/>
+  <path fill="#a8c9e2" d="M36 90 64 96 92 90 84 97 64 102 44 97Z"/>
+  <g class="eyes" fill="#0b1939">
+    <rect x="42" y="59" width="12" height="28" rx="6"/>
+    <rect x="74" y="59" width="12" height="28" rx="6"/>
+  </g>
+</svg>
