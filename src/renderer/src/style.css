@@ -23,12 +23,12 @@
 .switching * { transition: none !important; }
 
 * { box-sizing: border-box; }
-/* A thin line with no track or arrows, darker when you point at it. */
+/* A thin line with no track or arrows, hidden until you point at it. */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
 ::-webkit-scrollbar-button { display: none; }
-::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 5px; background: light-dark(rgb(0 0 0 / .13), rgb(255 255 255 / .15)) content-box; min-height: 40px; }
-::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: light-dark(rgb(0 0 0 / .34), rgb(255 255 255 / .36)); }
+::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 5px; background: transparent content-box; min-height: 40px; }
+::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: light-dark(rgb(0 0 0 / .2), rgb(255 255 255 / .22)); }
 body { margin: 0; background: var(--side); color: var(--text); }
 /* Windows paints the sidebar and top bar, tinted by the wallpaper. */
 .glass body { background: none; }
