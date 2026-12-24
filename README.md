@@ -1,8 +1,8 @@
 <div align="center">
   <img src="src/renderer/public/minion.png" width="88" alt="Alune's pixel minion">
   <h1>Alune</h1>
-  <p><strong>A guiding voice on the Rift.</strong></p>
-  <p>Ask about your lane, check your next buy, and review your last game<br>with an AI desktop companion for League of Legends.</p>
+  <p><strong>Use your own ChatGPT subscription on the Rift.</strong></p>
+  <p>Ask about your lane, check your next buy, and review your last game.<br>Alune uses your existing Codex access. No separate Alune subscription or API key required.</p>
   <p>
     <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/License-MIT-92E6C4?style=flat-square"></a>
     <img alt="Windows" src="https://img.shields.io/badge/Windows-Desktop-83C5FF?style=flat-square">
@@ -43,7 +43,10 @@ cd alune
 npm ci
 ```
 
-For AI chat, install the Codex CLI and sign in. Skip this step if you're already signed in to Codex on this computer.
+> [!IMPORTANT]
+> **Use your own ChatGPT subscription.** Choose **Sign in with ChatGPT** when you run `codex login`. Alune uses the account signed in to the Codex CLI, so [your plan’s Codex usage limits](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan) apply.
+
+Skip these two commands if the Codex CLI is already signed in with the ChatGPT account you want to use.
 
 ```powershell
 npm install -g @openai/codex
