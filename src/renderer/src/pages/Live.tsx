@@ -27,7 +27,7 @@ export function Live({ game: g, draft, rulesPatch, busy, ask }: { game: GameStat
   if (g) return (
     <Page title="Live game" side={<span className="live-clock"><i className="dot" />{clock(g.time)}</span>}>
       <p className="pickers">{QUESTIONS.map((q) => <button key={q} disabled={busy} onClick={() => ask(q, { tab: 'live' })}>{q}</button>)}</p>
-      {g.objectives.length > 0 && <div className="stats">{g.objectives.map((o) => <div className="stat" key={o.name}><span className="label">{o.name}</span><strong>{o.up ? 'Can be up' : clock(Math.max(0, o.at - g.time))}</strong><span className="muted">{o.up ? `since ${clock(o.at)}` : `spawns at ${clock(o.at)}`}</span></div>)}</div>}
+      {g.objectives.length > 0 && <div className="stats">{g.objectives.map((o) => <div className="stat" key={o.name}><span className="label">{o.name}</span><strong>{o.up ? 'Up' : clock(Math.max(0, o.at - g.time))}</strong><span className="muted">{o.up ? `since ${clock(o.at)}` : `spawns at ${clock(o.at)}`}</span></div>)}</div>}
       <div className="columns two-up"><Side t={g.yours} title="Your team" you={g.you.champion} icons={icons} /><Side t={g.enemy} title="Enemy team" icons={icons} /></div>
       <div className="columns two-up">
         <CardView card={{ type: 'game', time: g.time, yours: g.yours, enemy: g.enemy }} />

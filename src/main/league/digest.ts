@@ -51,6 +51,6 @@ export function gameText(g: GameState): string {
     g.worth ? `Estimated gold for killing you: ${g.worth.low === g.worth.high ? g.worth.low : `${g.worth.low} to ${g.worth.high}, leaning ${g.worth.leaning}`}.` : 'Bounties and timers are not calculated in this mode.',
     `YOUR TEAM: ${team(g.yours)}`, ...g.yours.players.filter((p) => p.champion !== g.you.champion).map((p) => `- ${line(p)}`),
     `ENEMY TEAM: ${team(g.enemy)}`, ...g.enemy.players.map((p) => `- ${line(p)}`),
-    ...(g.objectives.length ? [`OBJECTIVES: ${g.objectives.map((o) => `${o.name} ${o.up ? 'can be up now' : `at ${clock(o.at)}`}`).join('; ')}`] : []),
+    ...(g.objectives.length ? [`OBJECTIVES: ${g.objectives.map((o) => `${o.name} ${o.up ? 'is up now' : `at ${clock(o.at)}`}`).join('; ')}`] : []),
   ].join('\n')
 }
