@@ -311,52 +311,13 @@ del { color: var(--muted); } ins { text-decoration: none; font-weight: 500; }
 .asleep .m-eyes { transform: scaleY(.5); }
 .asleep .m-orb { opacity: .35; }
 .mascot-button { padding: 0; min-height: 0; border: none; background: none; justify-content: center; }
-.move-library { max-width: 420px; }
+.move-library { max-width: 480px; }
 .move-library .dialog-in { gap: 12px; padding: 16px; }
-.move-stage { position: relative; display: grid; place-items: center; height: clamp(178px, 40vh, 222px); border-radius: 12px; background: var(--side); }
-.move-stage button { position: absolute; bottom: 8px; right: 8px; font-size: .8125rem; }
-.move-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.move-list button { padding: 8px 2px; font-size: .875rem; }
-.move-list button[aria-pressed=true] { background: var(--text); color: var(--on-text); }
+.move-stage { position: relative; display: grid; place-items: center; height: clamp(170px, 39vh, 222px); border-radius: 12px; background: var(--side); }
+.move-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.move-list button { transition-property: scale; padding: 8px 2px; font-size: .875rem; }
+.move-library .move-list button[aria-pressed=true]:not(:disabled) { background: var(--text); color: var(--on-text); }
 
-/* Each step moves by whole sprite pixels. */
-.idle .m-eyes { animation: blink 5s step-end infinite; }
-.thinking .m-orb { animation: orb .8s step-end infinite; }
-.thinking .m-left, .march .m-left, .dance .m-left { animation: step .6s step-end infinite; }
-.thinking .m-right, .march .m-right, .dance .m-right { animation: step .6s -.3s step-end infinite; }
-.thinking .m-eyes { animation: glance 2.4s step-end infinite; }
-.asleep .m-snooze { animation: snooze 2.4s step-end infinite; }
-.march .m-pose { animation: march .6s step-end infinite; }
-.march .m-shield { animation: swing .6s step-end infinite; }
-.hop .m-pose { animation: hop 1.4s step-end infinite; }
-.guard .m-shield { animation: block 1.8s step-end infinite; }
-.guard .m-pose { animation: recoil 1.8s step-end infinite; }
-.cast .m-arm { animation: sleeve 1.6s step-end infinite; }
-.victory .m-arm { animation: sleeve 2s step-end infinite; }
-@keyframes sleeve { 20% { transform: translateY(-1px); } 58% { transform: none; } }
-.cast .m-orb, .cast .m-staff { animation: lift 1.6s step-end infinite; }
-.cast .m-sparks { animation: spell 1.6s step-end infinite; }
-.dance .m-pose { animation: dance 1.2s step-end infinite; }
-.dance .m-shield { animation: swing .6s step-end infinite; }
-.victory .m-pose { animation: cheer 2s step-end infinite; }
-.victory .m-sparks { animation: crown 2s step-end infinite; }
-.victory .m-orb, .victory .m-staff { animation: lift 2s step-end infinite; }
-@keyframes glance { 25%, 75% { transform: translateX(1px); } 50% { transform: translateX(-1px); } }
-@keyframes snooze { 0%, 90% { opacity: 0; } 15% { opacity: 1; transform: translateY(2px); } 45% { transform: translate(1px, 0); } 70% { transform: translate(2px,-2px); } }
-@keyframes march { 25%, 75% { transform: translateY(-1px); } 50% { transform: none; } }
-@keyframes swing { 50% { transform: translate(-1px, -1px); } }
-@keyframes hop { 10%, 58% { transform: translateY(1px); } 18%, 50% { transform: translateY(-2px); } 25%, 42% { transform: translateY(-4px); } 32% { transform: translateY(-5px); } 66% { transform: none; } }
-@keyframes block { 12%, 62% { transform: translate(-2px,-1px); } 20%, 40% { transform: translate(-4px,-2px); } 34% { transform: translate(-3px,-1px); } 72% { transform: none; } }
-@keyframes recoil { 34% { transform: translate(1px,1px); } 44% { transform: none; } }
-@keyframes lift { 10%, 58% { transform: translateY(-1px); } 20% { transform: translateY(-2px); } 68% { transform: none; } }
-@keyframes spell { 0%, 62% { opacity: 0; } 20% { opacity: 1; transform: translateY(-1px); } 32% { transform: translateY(-2px); } 45% { transform: translateY(-3px); } }
-@keyframes dance { 0%, 50% { transform: none; } 12% { transform: translate(-1px,-1px); } 25% { transform: translate(-2px,0); } 37% { transform: translate(-1px,0); } 62% { transform: translate(1px,-1px); } 75% { transform: translate(2px,0); } 87% { transform: translate(1px,0); } }
-@keyframes cheer { 12%, 32% { transform: translateY(-2px); } 18%, 38% { transform: translateY(-3px); } 25%, 45% { transform: none; } }
-@keyframes crown { 0%, 85% { opacity: 0; } 12% { opacity: 1; transform: translateY(-1px); } 45% { transform: none; } }
-.move-stage[data-paused=true] .mascot * { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) {
-  .mascot:not(.move-stage .mascot) * { animation: none; }
-}
 @media (prefers-reduced-motion: no-preference) {
   .live.user, .live .card, .panel { animation: rise 300ms var(--ease) both; }
   .word { animation: fade 450ms ease-out both; }
@@ -365,9 +326,6 @@ del { color: var(--muted); } ins { text-decoration: none; font-weight: 500; }
   .hero-block > :nth-child(2) { animation-delay: 60ms; } .start .chips { animation-delay: 120ms; }
 }
 .away *:not(.word), .away *::before { animation-play-state: paused !important; }
-@keyframes blink { 0%, 100% { transform: none; } 96% { transform: scaleY(.1); } 98.5% { transform: none; } }
-@keyframes orb { 50% { opacity: .45; } }
-@keyframes step { 50% { transform: translateY(-1px); } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes rise { from { opacity: 0; translate: 0 10px; } }
 @keyframes grow { from { scale: 0 1; } }

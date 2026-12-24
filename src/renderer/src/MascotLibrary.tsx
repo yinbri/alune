@@ -27,14 +27,14 @@ function Library({ onClose }: { onClose(): void }) {
           <h2>Minion animations</h2>
           <button className="quiet" aria-label="Close" onClick={() => box.current?.close()}><Icon name="close" /></button>
         </header>
-        <div className="move-stage" data-paused={paused}>
-          <Mascot key={move} mood={move} size={144} />
-          <button onClick={() => setPaused(!paused)}>{paused ? 'Play' : 'Pause'}</button>
+        <div className="move-stage" aria-label={moves[move]}>
+          <Mascot key={move} mood={move} size={120} preview paused={paused} />
         </div>
         <div className="move-list">
           {(Object.keys(moves) as Mood[]).map((id) => (
             <button key={id} aria-pressed={id === move} onClick={() => setMove(id)}>{moves[id]}</button>
           ))}
+          <button className="primary" onClick={() => setPaused(!paused)}>{paused ? 'Play' : 'Pause'}</button>
         </div>
       </div>
     </dialog>
