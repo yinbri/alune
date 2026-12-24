@@ -304,8 +304,17 @@ del { color: var(--muted); } ins { text-decoration: none; font-weight: 500; }
 .key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; }
 
 /* Mascot */
-.mascot { flex: none; }
+.mascot { overflow: visible; flex: none; }
+.px-H { fill: #3f6df2; } .px-h { fill: #86a6ff; } .px-D { fill: #2b4fc4; } .px-G { fill: #f2c14e; } .px-b { fill: #cfdcff; } .px-c { fill: #a9beff; }
+.px-E { fill: #14204a; } .px-S { fill: #8a5a3c; } .px-O { fill: #5cc8ff; } .px-o { fill: #dff5ff; } .px-L, .px-R { fill: #a9beff; }
+.m-eyes { transform-origin: 0 13px; }
+.asleep .m-eyes { transform: scaleY(.5); }
+.asleep .m-orb { opacity: .35; }
 @media (prefers-reduced-motion: no-preference) {
+  .idle .m-eyes { animation: blink 5s step-end infinite; }
+  .thinking .m-orb { animation: orb .8s step-end infinite; }
+  .thinking .m-left { animation: step .6s step-end infinite; }
+  .thinking .m-right { animation: step .6s -.3s step-end infinite; }
   .live.user, .live .card, .panel { animation: rise 300ms var(--ease) both; }
   .word { animation: fade 450ms ease-out both; }
   .live .fill { animation: grow 500ms 120ms var(--ease) both; }
@@ -313,6 +322,9 @@ del { color: var(--muted); } ins { text-decoration: none; font-weight: 500; }
   .hero-block > :nth-child(2) { animation-delay: 60ms; } .start .chips { animation-delay: 120ms; }
 }
 .away *:not(.word), .away *::before { animation-play-state: paused !important; }
+@keyframes blink { 0%, 100% { transform: none; } 96% { transform: scaleY(.1); } 98.5% { transform: none; } }
+@keyframes orb { 50% { opacity: .45; } }
+@keyframes step { 50% { transform: translateY(-1px); } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes rise { from { opacity: 0; translate: 0 10px; } }
 @keyframes grow { from { scale: 0 1; } }
