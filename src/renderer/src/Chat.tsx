@@ -4,7 +4,7 @@ import type { AiStatus, Conversation, Speed, View } from '../../shared/types'
 import { Parts } from './Answer'
 import { Composer } from './Composer'
 import { Icon } from './icons'
-import { Mascot } from './Mascot'
+import { MascotButton } from './MascotLibrary'
 import { Status } from './Status'
 import { useChat } from './useChat'
 import { useFollow } from './useFollow'
@@ -78,7 +78,7 @@ export function HomeAsk({ s, playing, onOpen }: { s: Session; playing: 'game' | 
   const ask = (text: string) => { if (!text.trim() || s.busy || !s.ready) return; const id = crypto.randomUUID(); onOpen(id); void s.askNew(text, id) }
   return (
     <section className="home-ask">
-      <Mascot size={72} mood={s.busy ? 'thinking' : s.ai.state === 'signed-out' || s.ai.state === 'error' ? 'asleep' : 'idle'} />
+      <MascotButton size={72} mood={s.busy ? 'thinking' : s.ai.state === 'signed-out' || s.ai.state === 'error' ? 'asleep' : 'idle'} />
       <h1>What do you want to know?</h1>
       <div className="dock">
         <NotReady ai={s.ai} />
@@ -101,7 +101,7 @@ export function Chat({ s, view, playing, side = false }: { s: Session; view: Vie
       <div className="scroll" ref={follow}>
         {empty && side && (
           <div className="hero-block">
-            <div className="stage"><Mascot size={72} mood={ai.state === 'signed-out' || ai.state === 'error' ? 'asleep' : 'idle'} /></div>
+            <div className="stage"><MascotButton size={72} mood={ai.state === 'signed-out' || ai.state === 'error' ? 'asleep' : 'idle'} /></div>
             <h2>What do you want to know?</h2>
           </div>
         )}

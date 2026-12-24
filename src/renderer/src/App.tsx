@@ -5,7 +5,7 @@ import { Chat, ChatList, HomeAsk, useSession } from './Chat'
 import { forget, here, type Place, type Trail, visit } from './history'
 import { Icon, type IconName } from './icons'
 import { LEGAL } from './legal'
-import { Mascot } from './Mascot'
+import { MascotButton } from './MascotLibrary'
 import { Champions } from './pages/Champions'
 import { Home } from './pages/Home'
 import { Live } from './pages/Live'
@@ -102,7 +102,7 @@ export function App() {
         {aside && <button onClick={() => showAsk(!asking)} aria-label={asking ? 'Hide the AI chat' : 'Show the AI chat'} aria-expanded={asking} title={asking ? 'Hide the AI chat' : 'Show the AI chat (Ctrl+K)'}><Icon name="panel" /></button>}
       </header>
       {side && <nav aria-label="Main">
-        <div className="brand"><Mascot size={28} /><span>League Companion</span></div>
+        <div className="brand"><MascotButton size={28} /><span>League Companion</span></div>
         {NAV.map((t, i) => (
           <button key={t} className={`tab ${t === view.tab ? 'on' : ''}`} aria-current={t === view.tab ? 'page' : undefined} title={`${LABEL[t]} (Ctrl+${i + 1})`} onClick={() => setView({ tab: t })}>
             <Icon name={t as IconName} /><span>{LABEL[t]}</span>{t === 'live' && playing && <i className="dot" aria-label="Happening now" />}

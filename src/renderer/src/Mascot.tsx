@@ -9,18 +9,18 @@ const caster = [
   '.OoOOOO.................',
   '..OOOOO......HHHH.......',
   '...OOO.....HhHHHDH......',
-  '...ccc....bbbbbbHHH.....',
-  '...GGGG..bbbbbbbcHH.....',
+  '...ttt....bbbbbbHHH.....',
+  '...gggg..bbbbbbbcHH.....',
   '.....S...bEbbbEbcDD.....',
   '.....S...bEbbbEbcD......',
   '.....S..GDbbbbbcDG......',
-  '....ccHHGGDDDDDGbbb.....',
-  '....ccHHHGGDDDGbbbbc....',
-  '.....S.HDbbbbGbbbhbbc...',
-  '.....S.HDbhhbDbbhhbbc...',
-  '......SHDbchbDbbhbbbc...',
-  '......SHHDcccHHbbbcc....',
-  '......SHHHhhHHHHccc.....',
+  '....ttaaGGDDDDDGGG......',
+  '....ttaaHGGDDDGGGHH.....',
+  '.....S.HDbbbbGGGDDH.....',
+  '.....S.HDbhhbDDDDHH.....',
+  '......SHDbchbDDHHHH.....',
+  '......SHHDcccHHHHHH.....',
+  '......SHHHhhHHHHHHH.....',
   '......HHHhhhHHHHHHHH....',
   '.....HHHhh.hhDDDDDDDD...',
   '......LLL.....RRRR......',
@@ -74,7 +74,7 @@ const original = [
   '.....LLL......RRR.......',
 ]
 // The body also covers the eye pixels, so the face has no holes when the eyes close.
-const PARTS = { body: 'HhGbcDE', orb: 'Oo', staff: 'S', eyes: 'E', left: 'L', right: 'R' }
+const PARTS = { body: 'HhGbcDE', orb: 'Oo', staff: 'Stg', arm: 'a', eyes: 'E', left: 'L', right: 'R' }
 
 /** Joins neighbouring pixels of one color into a single rectangle. */
 function runs(pixels: string[], letters: string) {
@@ -84,16 +84,41 @@ function runs(pixels: string[], letters: string) {
   })
   return out
 }
-const shapes = (pixels: string[]) => Object.entries(PARTS).map(([name, letters]) => ({ name, runs: runs(pixels, letters) }))
+function shapes(pixels: string[]) {
+  return Object.entries(PARTS).map(([name, letters]) => {
+    const rows = runs(pixels, letters)
+    if (name === 'body') for (const row of rows) if (row.letter === 'E') row.letter = 'b'
+    return { name, runs: rows }
+  })
+}
 
 const sprites = { caster: shapes(caster), clawd: shapes(clawd), original: shapes(original) }
 
-export type Mood = 'idle' | 'thinking' | 'asleep'
+// Draw the shield over a complete robe so it can move independently.
+const shield = runs(['..bbb..', '.bbbbc.', 'bbbhbbc', 'bbhhbbc', 'bbhbbbc', '.bbbcc.', '..ccc..'], 'bch')
+const colors: Record<string, string> = { t: 'c', g: 'G', a: 'H' }
+
+export const moves = {
+  idle: 'Idle', thinking: 'Thinking', asleep: 'Sleep',
+  march: 'March', hop: 'Hop', guard: 'Shield block',
+  cast: 'Cast spell', dance: 'Dance', victory: 'Victory',
+}
+export type Mood = keyof typeof moves
+
+function layer(rows: typeof shield) {
+  return rows.map((r) => <rect key={r.key} className={'px-' + (colors[r.letter] ?? r.letter)} x={r.x} y={r.y} width={r.width} height={1} />)
+}
 
 export const Mascot = ({ mood = 'idle', size = 96, variant = 'caster' }: { mood?: Mood; size?: number; variant?: keyof typeof sprites }) => (
-  <svg className={`mascot ${mood}`} viewBox="0 0 24 21" width={size} height={(size * 21) / 24} shapeRendering="crispEdges" aria-hidden="true">
-    {sprites[variant].map((s) => (
-      <g key={s.name} className={`m-${s.name}`}>{s.runs.map((r) => <rect key={r.key} className={`px-${s.name === 'body' && r.letter === 'E' ? 'b' : r.letter}`} x={r.x} y={r.y} width={r.width} height={1} />)}</g>
-    ))}
+  <svg className={'mascot ' + mood} viewBox="0 0 24 21" width={size} height={(size * 21) / 24} shapeRendering="crispEdges" aria-hidden="true">
+    <g className="m-pose">
+      {sprites[variant].map((s) => (
+        <g key={s.name} className={'m-' + s.name}>{layer(s.runs)}</g>
+      ))}
+      {variant === 'caster' && <g transform="translate(14 11)"><g className="m-shield">{layer(shield)}</g></g>}
+      {mood === 'cast' && <path className="m-sparks px-O" d="M0 1h1v1H0z M7 -1h1v3H7z M6 0h3v1H6z M9 4h1v1H9z" />}
+      {mood === 'victory' && <path className="m-sparks px-G" d="M9 3V0l2 1 2-2 2 2 2-1v3z" />}
+      {mood === 'asleep' && <path className="m-snooze px-h" d="M19 1h3v2h-1v1h-1v1h2v1h-3V4h1V3h1V2h-2z" />}
+    </g>
   </svg>
 )
