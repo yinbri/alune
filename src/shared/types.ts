@@ -130,7 +130,10 @@ export interface View { tab: Tab; champion?: string; role?: Role; /** The tier l
 export interface RulesUpdate { patch: string; url: string; skipped: number; changes: { before: string; after: string; reason: string; quote: string }[] }
 export interface RulesStatus { rules: string; live: string | null; outdated: boolean }
 export interface Hotkey { keys: string; label: string }
-export interface OverlayState { typing: boolean; conversationId: string; hotkeys: Hotkey[] }
+/** What the overlay's own buttons do. Grab and drop move it. */
+export const OVERLAY_ACTIONS = ['type', 'done', 'mini', 'hide', 'grab', 'drop'] as const
+export type OverlayAction = (typeof OVERLAY_ACTIONS)[number]
+export interface OverlayState { typing: boolean; /** Shrunk to a small bar. */ mini: boolean; conversationId: string; hotkeys: Hotkey[] }
 
 /** `data` holds facts the app looked up, which the answer's own layout points at by name. It isn't drawn by itself. */
 export type Part = { kind: 'text'; text: string } | { kind: 'card'; card: Card } | { kind: 'data'; name: string; data: Record<string, unknown> }
@@ -187,7 +190,14 @@ export interface CompanionApi {
   proposeRules(): Promise<RulesUpdate>
   approveRules(): Promise<void>
   overlayState(): Promise<OverlayState>
-  closeTyping(): Promise<void>
+  overlayAct(action: OverlayAction): Promise<void>
+  /** One of the four ready-made questions, counted from 0. */
+  overlayAsk(question: number): Promise<void>
+  /** Where the overlay's buttons are. Clicks anywhere else reach the game. */
+  overlayButtons(at: { x: number; y: number; width: number; height: number }[]): Promise<void>
+  /** Whether the overlay opens in games at all. */
+  overlayOn(): Promise<boolean>
+  setOverlayOn(on: boolean): Promise<void>
   /** Matches the window to the theme. True when Windows tints the sidebar with your wallpaper. */
   windowTheme(theme: 'system' | 'light' | 'dark'): Promise<boolean>
   onProfile(cb: (p: Profile | null) => void): () => void

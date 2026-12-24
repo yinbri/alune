@@ -1,23 +1,85 @@
-import { useEffect, useRef, useState } from 'react'
-import type { AiStatus, GameState, Objective, OverlayState } from '../../shared/types'
+import { type CSSProperties, useEffect, useRef, useState } from 'react'
+import type { AiStatus, GameState, Icon as Picture, Objective, OverlayState, PlayerState } from '../../shared/types'
 import { Parts } from './Answer'
-import { GoldBar } from './cards/CardView'
+import baron from './assets/riot/baron.png'
+import dragon from './assets/riot/dragon.png'
+import chemtech from './assets/riot/dragon_chemtech.png'
+import cloud from './assets/riot/dragon_cloud.png'
+import elder from './assets/riot/dragon_elder.png'
+import hextech from './assets/riot/dragon_hextech.png'
+import infernal from './assets/riot/dragon_infernal.png'
+import mountain from './assets/riot/dragon_mountain.png'
+import ocean from './assets/riot/dragon_ocean.png'
+import grub from './assets/riot/grub.png'
+import herald from './assets/riot/riftherald.png'
+import tower from './assets/riot/tower.png'
+import { Icon, type IconName } from './icons'
 import { Status } from './Status'
 import { useChat } from './useChat'
 import { useFollow } from './useFollow'
 
 const api = window.companion
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
-const when = (o: Objective, now: number) => (o.up ? 'can be up' : `in ${clock(o.at - now)}`)
+const clock = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`
+const thousands = (n: number) => (Math.abs(n) < 1000 ? String(Math.abs(n)) : `${(Math.abs(n) / 1000).toFixed(1)}k`)
 const KEEP_ANSWER = 30_000
+const SOON = 60
+
+/** The live game calls dragons by element, so Infernal is "Fire". */
+const DRAGONS: Record<string, [string, string]> = { Fire: ['Infernal', infernal], Water: ['Ocean', ocean], Earth: ['Mountain', mountain], Air: ['Cloud', cloud], Hextech: ['Hextech', hextech], Chemtech: ['Chemtech', chemtech], Elder: ['Elder', elder] }
+const OBJECTIVES: Record<string, string> = { Dragon: dragon, 'Elder Dragon': elder, Voidgrubs: grub, 'Rift Herald': herald, Baron: baron }
+const ICONS: IconName[] = ['coin', 'bag', 'swords', 'flag']
+const QUICK = ['Worth', 'Buy', 'Fight', 'Plan']
+
+/** Tells the app where the buttons are, so every other click reaches the game. */
+function useButtons(hud: React.RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const el = hud.current
+    if (!el) return
+    let last = ''
+    const tell = () => {
+      const at = [...el.querySelectorAll('[data-press]')].map((b) => { const r = b.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })
+      const now = JSON.stringify(at)
+      if (now !== last) { last = now; void api.overlayButtons(at) }
+    }
+    const size = new ResizeObserver(tell), change = new MutationObserver(tell)
+    size.observe(el)
+    change.observe(el, { childList: true, subtree: true })
+    tell()
+    return () => { size.disconnect(); change.disconnect() }
+  })
+}
+
+function Face({ p, icon }: { p: PlayerState; icon?: Picture }) {
+  const dead = p.respawnIn > 0
+  return (
+    <span className={`face ${dead ? 'dead' : ''}`} title={`${p.champion}, level ${p.level}, ${p.kills}/${p.deaths}/${p.assists}`}>
+      {icon ? <img src={icon.icon} alt={p.champion} width={28} height={28} /> : <span className="no-icon">{p.champion.slice(0, 2)}</span>}
+      {dead ? <b>{Math.ceil(p.respawnIn)}</b> : <i>{p.level}</i>}
+    </span>
+  )
+}
+
+const Next = ({ o, now }: { o: Objective; now: number }) => {
+  const left = o.at - now
+  return (
+    <span className={`next ${o.up ? 'up' : left <= SOON ? 'soon' : ''}`} title={o.name}>
+      <img src={OBJECTIVES[o.name] ?? dragon} alt="" width={30} height={30} /><span><small>{o.name.replace('Rift ', '').replace(' Dragon', '')}</small><b>{o.up ? 'Up' : clock(left)}</b></span>
+    </span>
+  )
+}
+
+const Taken = ({ list }: { list: string[] }) => <span className="taken">{list.map((d, i) => { const [name, src] = DRAGONS[d] ?? ['Dragon', dragon]; return <img key={i} src={src} alt={name} title={`${name} dragon`} width={20} height={20} /> })}</span>
 
 export function Overlay() {
   const [game, setGame] = useState<GameState | null>(null)
-  const [state, setState] = useState<OverlayState>({ typing: false, conversationId: '', hotkeys: [] })
+  const [state, setState] = useState<OverlayState>({ typing: false, mini: false, conversationId: '', hotkeys: [] })
   const [ai, setAi] = useState<AiStatus>({ state: 'starting' })
+  const [pictures, setPictures] = useState<Record<string, Picture>>({})
   const [draft, setDraft] = useState('')
-  const [open, setOpen] = useState(false)
+  /** The chat opens for an answer and closes by itself, unless you opened it. Only then does it take clicks and scrolling. */
+  const [chat, setChat] = useState<'closed' | 'answer' | 'kept'>('closed')
   const input = useRef<HTMLInputElement>(null)
+  const hud = useRef<HTMLDivElement>(null)
   const { messages, status } = useChat(state.conversationId)
   const follow = useFollow(state.conversationId, messages, status)
 
@@ -25,50 +87,95 @@ export function Overlay() {
     void api.game().then(setGame)
     void api.overlayState().then(setState)
     void api.aiStatus().then(setAi)
+    void api.pictures().then((p) => setPictures(p.champions), () => {})
     const off = [api.onGame(setGame), api.onOverlay(setState), api.onAiStatus(setAi)]
     return () => off.forEach((f) => f())
   }, [])
   useEffect(() => { if (state.typing) input.current?.focus() }, [state.typing])
-  // Answers clear themselves so they don't cover the game.
   useEffect(() => {
     if (!messages.length) return
-    setOpen(true)
+    setChat((c) => (c === 'kept' ? c : 'answer'))
     if (status !== null || state.typing) return
-    const t = setTimeout(() => setOpen(false), KEEP_ANSWER)
+    const t = setTimeout(() => setChat((c) => (c === 'answer' ? 'closed' : c)), KEEP_ANSWER)
     return () => clearTimeout(t)
   }, [messages, status, state.typing])
+  useButtons(hud)
 
   if (!game) return null
-  const answer = messages.at(-1)
-  const levels = (t: GameState['yours']) => t.players.reduce((a, p) => a + p.level, 0)
-  const lead = levels(game.yours) - levels(game.enemy)
+  const { you, yours, enemy, time } = game
+  const picture = (p: { champion: string }) => pictures[p.champion.toLowerCase()]
+  const lead = yours.itemGold - enemy.itemGold
+  const key = (label: string) => state.hotkeys.find((h) => h.label === label)?.keys
+  const drag = { onPointerDown: (e: React.PointerEvent) => { if (e.button || (e.target as Element).closest('button')) return; e.currentTarget.setPointerCapture(e.pointerId); void api.overlayAct('grab') }, onLostPointerCapture: () => void api.overlayAct('drop') }
+  const goldLead = <span className={`lead ${lead < 0 ? 'behind' : 'ahead'}`} title="Difference in item gold"><Icon name="coin" size={14} />{lead === 0 ? 'Even' : `${lead > 0 ? '+' : '−'}${thousands(lead)}`}</span>
+  const mine = picture(you)
+  const face = mine ? <img className="mine" src={mine.icon} alt={you.champion} width={28} height={28} /> : <img src={`${import.meta.env.BASE_URL}minion.png`} alt="" width={28} height={28} />
+  const next = game.objectives[0]
+
+  if (state.mini) return (
+    <div className="hud mini" ref={hud}>
+      <header className="hud-bar" data-press {...drag} title="Drag to move">
+        {face}<b className="time">{clock(time)}</b>{goldLead}
+        {next && <span className={`mini-next ${next.up ? 'up' : ''}`}><img src={OBJECTIVES[next.name] ?? dragon} alt={next.name} width={22} height={22} />{next.up ? 'Up' : clock(next.at - time)}</span>}
+        {status !== null && <i className="busy" role="status" aria-label="Answering" />}
+        <button onClick={() => void api.overlayAct('mini')} aria-label="Expand" title="Expand"><Icon name="expand" /></button>
+      </header>
+    </div>
+  )
+
+  const open = chat !== 'closed' || state.typing
+  const all = yours.itemGold + enemy.itemGold
   return (
-    <div className="hud">
-      <section className="strip">
-        <GoldBar yours={game.yours.itemGold} enemy={game.enemy.itemGold} />
-        <p className="muted">Levels {lead > 0 ? `+${lead}` : lead} · dragons {game.yours.dragons.length}–{game.enemy.dragons.length}</p>
-        {game.objectives.length > 0 && <p>{game.objectives.slice(0, 3).map((o) => <span key={o.name}><b>{o.name}</b> {when(o, game.time)}</span>)}</p>}
-        <p className="muted keys"><span>Ctrl+Shift+</span>{state.hotkeys.map((h) => <span key={h.keys}><kbd>{h.keys.replace('Ctrl+Shift+', '')}</kbd> {h.label}</span>)}</p>
-        {ai.state !== 'ready' && <p className="error">{ai.state === 'signed-out' ? 'Codex isn’t logged in. Run codex login in a terminal.' : (ai.detail ?? 'Starting Codex…')}</p>}
+    <div className="hud" ref={hud}>
+      <header className="hud-bar" data-press {...drag} title="Drag to move">
+        {face}<b className="time">{clock(time)}</b>
+        <span className="kda">{you.kills}/{you.deaths}/{you.assists}</span>
+        <button className={chat === 'kept' ? 'on' : ''} aria-pressed={chat === 'kept'} onClick={() => { if (chat !== 'kept') return setChat('kept'); setChat('closed'); if (state.typing) void api.overlayAct('done') }} aria-label="Chat" title={chat === 'kept' ? 'Close the chat' : open ? 'Keep the chat open, so you can scroll and click in it' : 'Open the chat'}><Icon name="chat" /></button>
+        <button onClick={() => void api.overlayAct('mini')} aria-label="Minimize" title="Minimize"><Icon name="minus" /></button>
+        <button onClick={() => void api.overlayAct('hide')} aria-label="Hide" title={key('Hide') ? `Hide. ${key('Hide')} brings it back` : 'Hide'} disabled={!key('Hide')}><Icon name="close" /></button>
+      </header>
+      <section className="board">
+        <div className="score">
+          <span className="kills ours">{yours.kills}</span>
+          <span className="score-mid">{goldLead}<small>{lead === 0 ? 'in item gold' : lead > 0 ? 'your lead in items' : 'behind in items'}</small></span>
+          <span className="kills foes">{enemy.kills}</span>
+        </div>
+        <div className="gold" role="img" aria-label={`Item gold: your team ${yours.itemGold}, enemy team ${enemy.itemGold}`} style={{ '--share': all ? yours.itemGold / all : 0.5 } as CSSProperties}><i /></div>
+        <div className="teams"><span className="ours">{yours.players.map((p, i) => <Face key={i} p={p} icon={picture(p)} />)}</span><span className="foes">{enemy.players.map((p, i) => <Face key={i} p={p} icon={picture(p)} />)}</span></div>
+        {(yours.dragons.length + enemy.dragons.length + yours.turrets + enemy.turrets > 0) && (
+          <div className="got"><span><i className="towers"><img src={tower} alt="Turrets taken" width={18} height={18} />{yours.turrets}</i><Taken list={yours.dragons} /></span><span><Taken list={enemy.dragons} /><i className="towers">{enemy.turrets}<img src={tower} alt="Turrets taken" width={18} height={18} /></i></span></div>
+        )}
+        {game.objectives.length > 0 && <div className="nexts">{game.objectives.slice(0, 3).map((o) => <Next key={o.name} o={o} now={time} />)}</div>}
       </section>
-      {(open || state.typing) && answer && (
-        <section className="answer" ref={follow}>
+      {open && (
+        <section className="hud-chat" ref={follow} data-press={chat === 'kept' ? '' : undefined}>
+          {!messages.length && status === null && <p className="muted">Ask about this game: a fight, your next item, or what you’re worth.</p>}
+          {messages.map((m, i) => (
+            <div key={`${state.conversationId}-${i}`} className={`msg ${m.role} ${status !== null && i >= messages.length - 2 ? 'live' : ''}`}>
+              <Parts m={m} before={messages.slice(0, i)} live={status !== null && m.role === 'assistant' && i === messages.length - 1} />
+              {m.error && <p className="error" role="alert">{m.error}</p>}
+            </div>
+          ))}
           {status !== null && <Status text={status} />}
-          {answer.role === 'assistant' && <Parts key={messages.length} m={answer} before={messages.slice(0, -1)} live={status !== null} />}
-          {answer.error && <p className="error">{answer.error}</p>}
         </section>
       )}
-      {state.typing && (
-        <form onSubmit={(e) => {
-          e.preventDefault()
-          if (!draft.trim() || status !== null || ai.state !== 'ready') return
-          void api.ask(state.conversationId, draft).catch(() => {})
-          setDraft('')
-          void api.closeTyping()
-        }}>
-          <input ref={input} value={draft} placeholder="Ask, then Enter. Esc to close" aria-label="Your question" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') void api.closeTyping() }} />
-        </form>
-      )}
+      <section className="hud-ask" data-press>
+        <div className="quick">{QUICK.map((q, i) => <button key={q} disabled={status !== null || ai.state !== 'ready'} onClick={() => void api.overlayAsk(i)} title={key(q)}><Icon name={ICONS[i]!} />{q}{key(q) && <kbd>{i + 1}</kbd>}</button>)}</div>
+        {ai.state !== 'ready' ? <p className="error">{ai.state === 'signed-out' ? 'Codex isn’t logged in. Run codex login in a terminal.' : (ai.detail ?? 'Starting Codex…')}</p>
+          : state.typing ? (
+            <form onSubmit={(e) => {
+              e.preventDefault()
+              if (!draft.trim() || status !== null) return
+              void api.ask(state.conversationId, draft).catch(() => {})
+              setDraft('')
+              void api.overlayAct('done')
+            }}>
+              <input ref={input} value={draft} placeholder="Enter to ask, Esc to go back" aria-label="Your question" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') void api.overlayAct('done') }} />
+              <button className="send" aria-label="Ask" disabled={!draft.trim() || status !== null}><Icon name="up" /></button>
+            </form>
+          ) : <button className="ask-bar" onClick={() => void api.overlayAct('type')}><span>Ask anything</span>{key('Type') && <kbd>{key('Type')!.replaceAll('+', ' ')}</kbd>}</button>}
+        {state.hotkeys.some((h) => /\d$/.test(h.keys)) && <p className="muted hint">Ctrl Shift and a number asks without clicking</p>}
+      </section>
     </div>
   )
 }

@@ -15,8 +15,8 @@ import { LeagueClient } from './league/client'
 import { ChatCheck } from './league/chat-check'
 import { gameText } from './league/digest'
 import { LiveGame } from './league/live'
-import { Overlay } from './overlay'
-import { RANKS, REGIONS, ROLES, TABS, type Choice, type View } from '../shared/types'
+import { Overlay, type OverlayPrefs } from './overlay'
+import { OVERLAY_ACTIONS, RANKS, REGIONS, ROLES, TABS, type Choice, type View } from '../shared/types'
 import { Store } from './store'
 import { Cards } from './tools/cards'
 import { startToolServer } from './tools/server'
@@ -103,7 +103,7 @@ void app.whenReady().then(async () => {
   const overlay = new Overlay((w) => load(w, 'overlay'), preload, (id, question) => {
     if (chat.busy) return
     chat.ask(id, question).catch((e: Error) => { overlay.send('chat', { conversationId: id, type: 'start', question }); overlay.send('chat', { conversationId: id, type: 'done', error: e.message }) })
-  })
+  }, { load: () => store.saved<OverlayPrefs>('overlay'), save: (p) => store.save('overlay', p) })
 
   const id = z.uuid()
   ipcMain.handle('ai-status', () => ai.status)
@@ -139,7 +139,12 @@ void app.whenReady().then(async () => {
   })
   ipcMain.handle('approve-rules', () => knowledge.approve())
   ipcMain.handle('overlay-state', () => overlay.current())
-  ipcMain.handle('close-typing', () => overlay.setTyping(false))
+  ipcMain.handle('overlay-act', (_e, a) => overlay.act(z.enum(OVERLAY_ACTIONS).parse(a)))
+  ipcMain.handle('overlay-ask', (_e, q) => overlay.quick(z.number().int().min(0).max(3).parse(q)))
+  const spot = z.number().min(-5000).max(5000)
+  ipcMain.handle('overlay-buttons', (_e, l) => overlay.setButtons(z.array(z.object({ x: spot, y: spot, width: spot, height: spot })).max(20).parse(l)))
+  ipcMain.handle('overlay-on', () => overlay.on)
+  ipcMain.handle('set-overlay-on', (_e, on) => overlay.setOn(z.boolean().parse(on)))
 
   ipcMain.handle('window-theme', (_e, theme) => { nativeTheme.themeSource = z.enum(['system', 'light', 'dark']).parse(theme); return glass })
   nativeTheme.on('updated', () => { if (win && !win.isDestroyed()) { win.setTitleBarOverlay(buttons()); win.setBackgroundColor(sideColor()) } })

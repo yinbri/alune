@@ -51,6 +51,6 @@ app.whenReady().then(async () => {
     setTimeout(async () => fs.writeFileSync(`spike/work/stream-${name}.png`, (await w.webContents.capturePage()).toPNG()), 3500)
     console.log(name, JSON.stringify(await job)); w.destroy()
   }
-  await Promise.all([run('chat', { width: 1360, full: true }), run('blocks', { width: 1360, full: true, mode: 'blocks' }), run('side', { width: 1360, mode: 'move' }), run('scroll-up', { width: 1360, mode: 'up' }), run('unfocused', { width: 1360, full: true, mode: 'away' }), run('overlay', { width: 380, height: 640, hash: 'overlay', id: "'a'", sel: '.answer' })])
+  await Promise.all([run('chat', { width: 1360, full: true }), run('blocks', { width: 1360, full: true, mode: 'blocks' }), run('side', { width: 1360, mode: 'move' }), run('scroll-up', { width: 1360, mode: 'up' }), run('unfocused', { width: 1360, full: true, mode: 'away' }), run('overlay', { width: 360, height: 660, hash: 'overlay', id: "'a'", sel: '.hud-chat' })])
   app.quit()
 })
