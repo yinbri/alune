@@ -20,7 +20,6 @@ export function Matches({ profile: p, view, go, ask, onLink }: { profile: Profil
       )}
       {!!p?.games.length && !games.length && <p className="muted">No {filter === 'ranked' ? 'ranked' : 'other'} games saved yet.</p>}
       <GameList key={filter} games={games} open={view.game} onOpen={(game) => go({ tab: 'matches', game })} onAsk={(text, game) => ask(text, { tab: 'matches', game })} />
-      {!!p?.games.length && <p className="muted">{p.link ? 'OP.GG and Riot’s client only list' : 'Riot’s client only lists'} your latest games, so the app saves each one it sees. {p.games.length} saved so far.</p>}
     </Page>
   )
 }

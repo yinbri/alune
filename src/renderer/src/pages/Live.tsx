@@ -27,7 +27,7 @@ export function Live({ game: g, draft, rulesPatch, busy, ask }: { game: GameStat
   if (g) return (
     <Page title="Live game" side={<span className="live-clock"><i className="dot" />{clock(g.time)}</span>}>
       <p className="pickers">{QUESTIONS.map((q) => <button key={q} disabled={busy} onClick={() => ask(q, { tab: 'live' })}>{q}</button>)}</p>
-      {g.objectives.length > 0 && <div className="stats">{g.objectives.map((o) => <div className="stat" key={o.name}><span className="label">{o.name}</span><strong>{o.up ? 'Up' : clock(Math.max(0, o.at - g.time))}</strong><span className="muted">{o.up ? `since ${clock(o.at)}` : `spawns at ${clock(o.at)}`}</span></div>)}</div>}
+      {g.objectives.length > 0 && <div className="stats">{g.objectives.map((o) => <div className="stat" key={o.name}><span className="label">{o.name}</span><strong>{o.up ? 'Up' : clock(Math.max(0, o.at - g.time))}</strong></div>)}</div>}
       <div className="columns two-up"><Side t={g.yours} title="Your team" you={g.you.champion} icons={icons} /><Side t={g.enemy} title="Enemy team" icons={icons} /></div>
       <div className="columns two-up">
         <CardView card={{ type: 'game', time: g.time, yours: g.yours, enemy: g.enemy }} />
@@ -38,7 +38,7 @@ export function Live({ game: g, draft, rulesPatch, busy, ask }: { game: GameStat
   if (draft) return <Page title="Champ select"><ChampSelectPanel c={draft} /></Page>
   return (
     <Page title="Live game">
-      <Empty title="You’re not in a game">This page opens by itself in champ select with your matchup and build. Once the game starts it shows both teams, timers and what you’re worth. Use Borderless to see the overlay in game.</Empty>
+      <Empty title="You’re not in a game">This page opens by itself in champ select. Use Borderless to see the overlay in game.</Empty>
     </Page>
   )
 }

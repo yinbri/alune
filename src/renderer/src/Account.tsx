@@ -14,7 +14,7 @@ export function AccountButton({ profile: p, onOpen }: { profile: Profile | null;
   return (
     <button className="account" onClick={onOpen} title={label} aria-haspopup="dialog">
       {p ? <img src={p.icon} alt="" width={32} height={32} /> : <span className="no-face"><Icon name="person" /></span>}
-      <span className="two"><b>{p ? p.name : 'Link Riot account'}</b><span className="muted">{p ? (p.link?.checking ? 'Updating…' : rankName(p.ranks[0] ?? { tier: '', division: '' })) : 'Track your games and rank'}</span></span>
+      <span className="two"><b>{p ? p.name : 'Link Riot account'}</b>{p && <span className="muted">{p.link?.checking ? 'Updating…' : rankName(p.ranks[0] ?? { tier: '', division: '' })}</span>}</span>
     </button>
   )
 }
@@ -67,7 +67,7 @@ export function AccountDialog({ profile: p, open, onClose, onMatches }: { profil
         ) : p?.link && (
           <>
             <p className="muted" role="status">{p.link.checking ? 'Getting your latest games…' : p.link.error ?? `${p.games.length} ${p.games.length === 1 ? 'game' : 'games'} saved${p.link.checkedAt ? ` · checked ${ago(p.link.checkedAt)}` : ''}`}</p>
-            <p className="muted">OP.GG only lists recent games it has collected. If some are missing, open your page on op.gg and press its update button, then check again here.</p>
+            <p className="muted">Missing games? Update your page on op.gg, then check again.</p>
             <div className="dialog-end">
               <button className="quiet" onClick={() => void api.unlinkAccount()} title="Stops tracking. Saved games stay on this PC.">Unlink</button>
               <button className="quiet" onClick={() => setChanging(true)}>Change account</button>

@@ -40,14 +40,13 @@ function Matchups({ c, onPick }: { c: ChampionPage; onPick(name: string): void }
   const list = order === 'common' ? c.matchups : [...(enough.length ? enough : c.matchups)].sort((a, b) => (a.winRate - b.winRate) * (order === 'hard' ? 1 : -1))
   return (
     <section className="card">
-      <header><h3>Matchups</h3></header>
+      <header><h3>Matchups</h3>{c.rank !== 'emerald_plus' && <span className="side">Emerald+</span>}</header>
       <Segments label="Order" options={ORDERS} value={order} onChange={setOrder} />
       {list.length ? <ul className="lines">{list.slice(0, open ? undefined : FIRST).map((m) => {
         const off = (m.winRate - usual) * 100
-        return <li key={m.name}><button onClick={() => onPick(m.name)}><Img of={m} size={32} /><span className="two"><b>{m.name}</b><Games games={m.games} /></span><span className="end two"><b>{pct(m.winRate)}</b><span className="muted" title="Compared with this champion’s average matchup">{off < 0 ? '−' : '+'}{Math.abs(off).toFixed(1)}</span></span></button></li>
+        return <li key={m.name}><button onClick={() => onPick(m.name)}><Img of={m} size={32} /><span className="two"><b>{m.name}</b><Games games={m.games} /></span><span className="end two"><b>{pct(m.winRate)}</b><span className="muted" title={`Compared with ${c.champion.name}’s average of ${pct(usual)}`}>{off < 0 ? '−' : '+'}{Math.abs(off).toFixed(1)}</span></span></button></li>
       })}</ul> : <p className="muted">OP.GG has no matchups for this role yet.</p>}
       {list.length > FIRST && <button className="quiet" onClick={() => setOpen(!open)}>{open ? 'Show fewer' : `Show all ${list.length}`}</button>}
-      {list.length > 0 && <footer className="note">{c.champion.name}’s win rate, and how far it is from their average of {pct(usual)}. Emerald and above{order !== 'common' && enough.length > 0 && `, ${ENOUGH}+ games`}.</footer>}
     </section>
   )
 }
@@ -64,7 +63,6 @@ function Teammates({ c, onPick }: { c: ChampionPage; onPick(name: string, role: 
       {error ? <Failed error={error} retry={retry} /> : !data ? <p className="muted">Loading teammates…</p> : data.length ? (
         <ul className={`lines ${loading ? 'old' : ''}`}>{data.slice(0, 5).map((m) => <li key={m.name}><button onClick={() => onPick(m.name, other)}><Img of={m} size={32} /><b>{m.name}</b><Games games={m.games} /><b className="end">{pct(m.winRate, 0)}</b></button></li>)}</ul>
       ) : <p className="muted">Not enough games yet.</p>}
-      <footer className="note">Win rate together, most played pairs first.</footer>
     </section>
   )
 }
@@ -77,7 +75,6 @@ function Versus({ c, all, enemy, onEnemy }: { c: ChampionPage; all: ChampionRow[
     <section className="versus-pick" ref={box}>
       <div className="card"><header><h3>Matchup</h3>
         <select value={enemy} aria-label="Enemy champion" onChange={(e) => onEnemy(e.target.value)}><option value="">Pick an enemy</option>{all.filter((x) => x.name !== c.champion.name).map((x) => <option key={x.name}>{x.name}</option>)}</select></header>
-        {!enemy && <p className="muted">Pick who you’re against to see the win rate and the build that works into them.</p>}
         {enemy && loading && <p className="muted">Loading {enemy}…</p>}
         {error && <Failed error={error} retry={retry} />}
       </div>
@@ -119,11 +116,10 @@ function Detail({ view, all, go, ask, profile }: { view: View; all: ChampionRow[
           <Teammates c={c} onPick={(champion, role) => go({ tab: 'champions', champion, role })} />
         </div>
       </div>
-      <Trends list={c.trends} name={c.champion.name} />
+      <Trends c={c} />
       <Versus c={c} all={all} enemy={enemy} onEnemy={setEnemy} />
       <section className="card"><header><h3>Abilities</h3></header>
-        <ul className="abilities">{c.abilities.map((a) => <li key={a.key}><Img of={a} size={44} /><div><b>{a.name}</b> <span className="muted">{a.key}{a.cooldown && a.cooldown !== '0' && ` · ${a.cooldown}s`}</span><p>{a.text}</p></div></li>)}</ul>
-        <footer>Patch {c.build.patch} · Riot Data Dragon</footer></section>
+        <ul className="abilities">{c.abilities.map((a) => <li key={a.key}><Img of={a} size={44} /><div><b>{a.name}</b> <span className="muted">{a.key}{a.cooldown && a.cooldown !== '0' && ` · ${a.cooldown}s`}</span><p>{a.text}</p></div></li>)}</ul></section>
     </div>
   )
 }

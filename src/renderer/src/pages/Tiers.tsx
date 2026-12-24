@@ -41,7 +41,7 @@ function WeakAgainst({ name, role }: { name: string; role: Role }) {
 function Groups({ rows, open }: { rows: Row[]; open(r: Row): void }) {
   return [0, 1, 2, 3, 4, 5].map((tier) => ({ tier, list: rows.filter((r) => r.tier === tier) })).filter((g) => g.list.length).map(({ tier, list }) => (
     <section className="card tier-group" key={tier}>
-      <header><h2><TierMark tier={tier} /><span className="sr">Tier {tier === 0 ? 'OP' : tier}</span></h2><span className="muted">{list.length}</span></header>
+      <header><h2><TierMark tier={tier} /><span className="sr">Tier {tier === 0 ? 'OP' : tier}</span></h2></header>
       <ul>{list.map((r) => <li key={r.name + r.role}><button onClick={() => open(r)} title={`${r.name} ${ROLE[r.role]}: ${pct(r.winRate)} over ${count(r.games)} games`}><Img of={r} size={48} /><span>{r.name}</span><b>{pct(r.winRate)}</b></button></li>)}</ul>
     </section>
   ))
@@ -60,8 +60,6 @@ export function Tiers({ view, go, profile }: { view: View; go(v: View): void; pr
   const rows = all.filter((r) => r.name.toLowerCase().includes(find.trim().toLowerCase())).sort((a, b) => ((a[sort.key] ?? 0) - (b[sort.key] ?? 0)) * (sort.down ? -1 : 1))
   const mixed = (data?.length ?? 0) > 1
   const mine = new Map((profile?.champions ?? []).map((c) => [c.name, c]))
-  // Each game has two champions in every role.
-  const games = all.reduce((n, r) => n + r.games, 0) / 2 / (data?.length || 1)
   const by = (key: Key) => setSort((s) => ({ key, down: s.key === key ? !s.down : key !== 'place' }))
   const open = (r: Row) => go({ tab: 'champions', champion: r.name, role: r.role })
   const cell = (r: Row, k: Key) => (k === 'place' ? <TierMark tier={r.tier} /> : k === 'winRate' ? <span className="rate"><b>{pct(r.winRate)}</b><WinBar rate={r} label={r.name} /></span>
@@ -69,8 +67,7 @@ export function Tiers({ view, go, profile }: { view: View; go(v: View): void; pr
   return (
     <Page title="Tier list" side={<Segments label="Role" options={[{ id: 'all', label: 'All' }, ...ROLE_OPTIONS]} value={role} onChange={(r) => { if (r === 'all') return go({ tab: 'tiers', all: true }); setSaved(r); go({ tab: 'tiers', role: r }) }} />}>
       <div className="tools"><input className="find" type="search" value={find} placeholder="Find a champion" aria-label="Find a champion" onChange={(e) => setFind(e.target.value)} />
-        <Segments label="Layout" options={LOOKS} value={look} onChange={(l) => { localStorage.setItem('tiers', l); setLook(l) }} />
-        {data && <p className="muted">Emerald and above · about {short(games)} games this patch</p>}</div>
+        <Segments label="Layout" options={LOOKS} value={look} onChange={(l) => { localStorage.setItem('tiers', l); setLook(l) }} /></div>
       {error && <Failed error={error} retry={retry} />}
       {!data && loading && <p className="muted">Loading the tier list…</p>}
       {data && !rows.length && <p className="muted">No champion called “{find}” here.</p>}
@@ -80,7 +77,7 @@ export function Tiers({ view, go, profile }: { view: View; go(v: View): void; pr
           <table className="tiers">
             <thead><tr><th>#</th><th>Champion</th>{mixed && <th>Role</th>}{COLUMNS.map((c) => (
               <th key={c.key} className={c.key} aria-sort={sort.key === c.key ? (sort.down ? 'descending' : 'ascending') : 'none'}><button onClick={() => by(c.key)}>{c.label}<span className={sort.key === c.key ? (sort.down ? '' : 'flip') : 'hidden'}><Icon name="down" size={12} /></span></button></th>
-            ))}<th className="counters">Weak against</th>{mine.size > 0 && <th className="yours">You</th>}</tr></thead>
+            ))}<th className="counters">Weak against</th>{mine.size > 0 && <th className="yours" title="Your saved games, in every role">You</th>}</tr></thead>
             <tbody>{rows.map((r) => {
               const you = mine.get(r.name)
               return (
@@ -97,7 +94,7 @@ export function Tiers({ view, go, profile }: { view: View; go(v: View): void; pr
           </table>
         </section>
       )}
-      {data && <p className="muted">Patch {data[0]?.patch} · {data[0]?.source}. Arrows show places moved in a role since last patch.{mine.size > 0 && ' “You” counts your saved games in every role.'}</p>}
+      {data && <p className="muted">Patch {data[0]?.patch} · {data[0]?.source}</p>}
     </Page>
   )
 }

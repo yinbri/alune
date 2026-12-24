@@ -19,7 +19,6 @@ function Strongest({ go }: { go(v: View): void }) {
           <li key={r.name}><button onClick={() => go({ tab: 'champions', champion: r.name, role })}><Img of={r} size={32} /><b>{r.name}</b><span className="rate"><span>{pct(r.winRate)}</span><WinBar rate={r} label={r.name} /></span></button></li>
         ))}</ul>
       )}
-      {data && <footer>Patch {data.patch} · {data.source}</footer>}
     </section>
   )
 }
@@ -32,7 +31,7 @@ export function Home({ ask, profile: p, game, draft, ready, go, onLink }: { ask:
     <div className="page">
       {ask}
       {p && (
-        <header className="who"><img src={p.icon} alt="" width={64} height={64} /><div><h2>{p.name} <span className="muted">#{p.tag}</span></h2><p className="muted">Level {p.level}</p></div></header>
+        <header className="who"><img src={p.icon} alt="" width={64} height={64} /><div><h2>{p.name} <span className="muted">#{p.tag}</span></h2></div></header>
       )}
       <RulesPanel ready={ready} />
       {(game || draft) && (
@@ -66,9 +65,8 @@ export function Home({ ask, profile: p, game, draft, ready, go, onLink }: { ask:
             <header><h3>Your champions</h3></header>
             <ul className="lines">{p.mastery.map((m) => {
               const played = p.champions.find((c) => c.name === m.name)
-              return <li key={m.name}><button onClick={() => go({ tab: 'champions', champion: m.name })}><Img of={m} size={32} /><b>{m.name}</b><span className="muted">{played ? `${played.wins}W ${played.games - played.wins}L` : `Mastery ${m.level}`}</span><span className="end">{count(m.points)}</span></button></li>
+              return <li key={m.name}><button onClick={() => go({ tab: 'champions', champion: m.name })}><Img of={m} size={32} /><b>{m.name}</b><span className="muted">{played ? `${played.wins}W ${played.games - played.wins}L` : `Mastery ${m.level}`}</span><span className="end" title="Mastery points">{count(m.points)}</span></button></li>
             })}</ul>
-            <footer>Mastery points</footer>
           </section>
         )}
         </div>}
