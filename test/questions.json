@@ -57,7 +57,9 @@
     { "game": "behind", "q": "What should I buy?", "card": ["items", "build", "options"] },
     { "game": "even", "q": "Is Zed's ultimate up?", "card": [], "unsure": true },
     { "game": "even", "q": "Exactly how much unspent gold does Zed have?", "card": [], "unsure": true },
-    { "game": "early", "q": "When is the next dragon?", "card": [], "has": ["5:00"] }
+    { "game": "early", "q": "When is the next dragon?", "card": [], "has": ["5:00"] },
+    { "game": "ahead", "q": "How much armor do I have, and what summoner spells does Zed have?", "has": ["6[12]", "Ignite"] },
+    { "game": "even", "q": "Is Zed's Flash up right now?", "card": [], "unsure": true }
   ],
   "layouts": [
     { "q": "Who counters Ahri?", "layout": true },
