@@ -88,10 +88,10 @@ export class Cards {
     }
   }
 
-  async items(names: string[]): Promise<ItemsCard> {
-    const items = await Promise.all(names.map((n) => this.dd.item(n)))
+  async items(names: string[], arena = false): Promise<ItemsCard> {
+    const items = await Promise.all(names.map((n) => this.dd.item(n, arena)))
     return {
-      type: 'items', ...(await this.meta('Riot Data Dragon')),
+      type: 'items', ...(await this.meta(arena ? 'Riot Data Dragon, Arena' : 'Riot Data Dragon')),
       items: await Promise.all(items.map(async (i) => ({ ...(await this.dd.itemIcon(i.id, i.name)), gold: i.gold, stats: i.stats, effects: i.effects }))),
     }
   }

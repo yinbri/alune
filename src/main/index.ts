@@ -7,6 +7,7 @@ import { CodexProvider } from './ai/codex'
 import { instructions } from './ai/instructions'
 import { Chat } from './chat'
 import { DataDragon } from './data/ddragon'
+import { ArenaData } from './data/arena'
 import { Opgg } from './data/opgg'
 import { Knowledge, publicPatch } from './knowledge'
 import { PlayerProfile } from './league/profile'
@@ -69,6 +70,9 @@ void app.whenReady().then(async () => {
   const dd = new DataDragon(store)
   const opgg = new Opgg(store, dd)
   const cards = new Cards(dd, opgg)
+  const arenaData = new ArenaData(store, dd)
+  /** Told by the player, because League doesn't share them. Forgotten after the game. */
+  let myAugments: string[] = []
   const knowledge = new Knowledge(path.join(app.getAppPath(), 'knowledge'), path.join(home, 'knowledge'))
   const livePatch = await dd.patch().catch(() => null)
 
@@ -78,8 +82,8 @@ void app.whenReady().then(async () => {
   }
   const live = new LiveGame(dd, () => knowledge.rules, (g) => {
     chatCheck.playing(!!g)
-    if (g) overlay.open()
-    else { overlay.close(); profile.gameEnded() }
+    if (g) overlay.open(!!g.arena)
+    else { myAugments = []; overlay.close(); profile.gameEnded() }
     send('game', g)
   })
   const draft = new ChampSelectHelper(dd, opgg, cards, (c) => send('champ-select', c))
@@ -88,7 +92,7 @@ void app.whenReady().then(async () => {
   const arena = new ArenaWatch((a) => send('arena', a))
   const chatCheck = new ChatCheck((r) => store.save('chat-check', r))
 
-  const tools = createTools(cards, dd, (card) => chat.show(card), () => ({ game: live.current, rulesPatch: publicPatch(knowledge.rules.patch) }), profile, (f) => chat.save(f))
+  const tools = createTools(cards, dd, arenaData, (card) => chat.show(card), () => ({ game: live.current, rulesPatch: publicPatch(knowledge.rules.patch) }), profile, (f) => chat.save(f))
   const server = await startToolServer(tools)
   const ai = new CodexProvider({
     workspace: path.join(home, 'workspace'), tools: server, toolStatus: (n) => tools.find((t) => t.name === n)?.status, onStatus: (s) => send('ai-status', s),
@@ -96,7 +100,7 @@ void app.whenReady().then(async () => {
     instructions: () => instructions(knowledge.text(), livePatch ? publicPatch(livePatch) : 'unknown'),
   })
   const chat = new Chat(store, ai, (e) => send('chat', e), async (view) => {
-    const now = live.current ? gameText(live.current) : draft.current ? champSelectText(draft.current) : null
+    const now = live.current ? gameText(live.current, myAugments) : draft.current ? champSelectText(draft.current) : null
     return [now, view && (await onScreen(view))].filter(Boolean).join('\n\n') || null
   })
   const onScreen = async (v: View) => {
@@ -138,6 +142,9 @@ void app.whenReady().then(async () => {
   ipcMain.handle('game', () => live.current)
   ipcMain.handle('champ-select', () => draft.current)
   ipcMain.handle('arena', () => arena.current)
+  ipcMain.handle('augments', () => arenaData.augments())
+  ipcMain.handle('my-augments', () => myAugments)
+  ipcMain.handle('set-my-augments', (_e, l) => { myAugments = z.array(z.string().min(1).max(60)).max(12).parse(l) })
   ipcMain.handle('choose-opponent', (_e, name) => draft.choose(z.string().max(40).parse(name)))
   ipcMain.handle('rules-status', () => ({ rules: publicPatch(knowledge.rules.patch), live: livePatch && publicPatch(livePatch), outdated: !!livePatch && livePatch !== knowledge.rules.patch }))
   ipcMain.handle('propose-rules', () => {
