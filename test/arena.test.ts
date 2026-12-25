@@ -75,7 +75,9 @@ const levels = [2, 2, 2]
 test('fills in augment numbers by level and leaves out unknown ones', () => {
   expect(augmentText(raw('a', 'Gain <crit>%i:scaleCrit% @CritChance*100@% Crit</crit>.', { CritChance: [0.5, 0.5, 0.75, 1], MaxLevel: levels }))).toBe('Gain 50/75% Crit.')
   expect(augmentText(raw('a', 'Deal @Total@ (@f1@ + @f2@) magic damage {{ Item_Keyword_OnHit }}.<br><br>Damage dealt: @f3@'))).toBe('Deal some magic damage on-hit.')
-  expect(augmentText(raw('a', 'Up to @MaxStacks*100@%.', { MaxStacks: [20, 20] }))).toBe('Up to 20%.')
+  // Riot's long text for Warmup Routine says 2000%. The short one has it right.
+  expect(augmentText(raw('a', 'Up to @MaxStacks*100@%.', { MaxStacks: [20, 20] }, { desc: 'Up to @MaxStacks@%.' }))).toBe('Up to 20%.')
+  expect(augmentText(raw('a', 'Gain @Regen*100@% Health Regen.', { Regen: [6, 6, 12], MaxLevel: levels }))).toBe('Gain 600/1200% Health Regen.')
   expect(augmentText(raw('a', 'Uses: @f1@'))).toBe('Short version.')
 })
 

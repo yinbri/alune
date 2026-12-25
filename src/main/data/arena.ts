@@ -19,8 +19,8 @@ export function augmentText(a: RawAugment): string {
     const v = values.get(name.toLowerCase())
     if (!v?.length) return '@'
     // The first entry is level 0, which nobody has.
-    // Riot asks for a few percentages to be multiplied by 100 that already have been.
-    const shown = (x: number) => number(times === '100' && x >= 10 ? x : x * Number(times ?? 1))
+    // Where the short version shows the same number as it is, the long one multiplies it by mistake.
+    const shown = (x: number) => number(times && a.desc.includes(`@${name}@`) ? x : x * Number(times ?? 1))
     const by = v.slice(1, 1 + Math.max(1, levels)).map(shown)
     return [...new Set(by.length ? by : [shown(v[0]!)])].join('/')
   }
@@ -60,7 +60,7 @@ export class ArenaData {
 
   async augments(): Promise<Augment[]> {
     const raw = await this.store.cached(`arena:${await this.dd.patch()}`, DAY, this.load)
-    return raw.augments.flatMap((a) => (RARITY[a.rarity] ? [{ name: a.name, icon: `${CDN}/game/${a.iconSmall}`, rarity: RARITY[a.rarity]!, text: augmentText(a) }] : [])).sort((a, b) => a.name.localeCompare(b.name))
+    return raw.augments.flatMap((a) => (RARITY[a.rarity] ? [{ name: a.name, icon: `${CDN}/game/${a.iconSmall}`, rarity: RARITY[a.rarity]!, text: augmentText(a) || 'Riot’s data has no description for this one.' }] : [])).sort((a, b) => a.name.localeCompare(b.name))
   }
 }
 
