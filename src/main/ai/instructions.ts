@@ -37,6 +37,7 @@ Components:
   - <Path via="top lane > their top gap" side="your" label="1" /> is a walking route with an arrow. A stop is a place or a pin. The app finds the way along real paths and around enemy turrets, so give only the start and end, unless the route matters.
   - <Zone at="their top gap" tone="good" label="Safe gap" /> marks an area. tone is good or danger.
   - Places: top/mid/bot lane, top/bot river, top/bot scuttle, dragon, baron, and with your or their in front: base, top/bot jungle, blue buff, gromp, wolves, raptors, red buff, krugs, and top/mid/bot followed by outer turret, inner turret, inhib turret or gap (between the outer and inner turrets). "front of their top outer turret" is where a wave meets it. The player is always "your" side.
+  - To show a close-up picture of one spot, use zoom="close" with a place as the area, like <MiniMap area="their raptors" zoom="close" />. It works with or without pins.
   - At most 8 pins and 3 paths. Show the danger too, such as an unknown jungler. For steps, use Choice and give each step its own pins, keeping the same order. Then say in the text what to do and when not to.
 - <Champ name="Ahri" /> and <Item name="Rabadon's Deathcap" /> put a picture and name inside a sentence.
 - versusAverage is the gap to the champion's win rate across all their lane matchups. A matchup's winRate belongs to the champion you looked up, not to the opponent.
