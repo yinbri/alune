@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useRef, useState, useId } from 'react'
 import { type Attr, type Data, evaluate, fill, format, type Node, parseAnswer, type Tag, trimUnfinished, type Value } from '../../shared/answer'
 import { compile } from '../../shared/jsx'
 import type { Message, Pictures } from '../../shared/types'
@@ -25,11 +25,19 @@ function usePictures(needed: boolean) {
   return pics
 }
 /** A champion or item in the middle of a sentence. Falls back to the name alone. */
-export function Mention({ kind, name }: { kind: 'champ' | 'item'; name: string }) {
+export type MentionKind = 'champ' | 'item' | 'ability' | 'rune' | 'spell'
+const LISTS = { champ: 'champions', item: 'items', rune: 'runes', spell: 'spells' } as const
+/** An ability is named by its champion and key, as in "Ahri Q". */
+export function abilityOf(pics: Pictures | null, name: string) {
+  const m = /^(.+?)\s+(passive|[pqwer])$/i.exec(name.trim())
+  const kit = m && pics?.abilities && Object.hasOwn(pics.abilities, m[1]!.toLowerCase()) ? pics.abilities[m[1]!.toLowerCase()] : undefined
+  return kit?.['PQWER'.indexOf(m![2]![0]!.toUpperCase())]
+}
+export function Mention({ kind, name }: { kind: MentionKind; name: string }) {
   const pics = useContext(Pics)
-  const list = pics?.[kind === 'champ' ? 'champions' : 'items']
+  const list = kind === 'ability' ? undefined : pics?.[LISTS[kind]]
   const key = name.toLowerCase()
-  const icon = list && Object.hasOwn(list, key) ? list[key] : undefined
+  const icon = kind === 'ability' ? abilityOf(pics, name) : list && Object.hasOwn(list, key) ? list[key] : undefined
   return <span className="mention">{icon && <img src={icon.icon} alt="" width={20} height={20} />}{icon?.name ?? name}</span>
 }
 
@@ -95,8 +103,30 @@ export function Bars({ rows, of }: { rows: Entry[]; of: string }) {
   )
 }
 
-export function Line({ rows, of }: { rows: Entry[]; of: string }) {
+/** Upright bars. Rates start from a floor near the lowest one, and the scale at the side says so. */
+export function Columns({ rows, of }: { rows: Entry[]; of: string }) {
+  const points = rows.filter((r) => typeof r[of] === 'number').slice(0, 8)
+  if (!points.length) return null
+  const values = points.map((r) => r[of] as number), rate = /rate$/i.test(of)
+  const floor = rate ? Math.max(0, Math.floor((Math.min(...values) - 0.01) * 50) / 50) : Math.min(0, ...values)
+  const top = rate ? Math.ceil((Math.max(...values) + 0.002) * 50) / 50 : Math.max(...values) || 1
+  const shown = (value: number) => format({ value, key: of, known: true })
+  return (
+    <div className="a-columns" role="img" aria-label={`${label(of)}: ${points.map((p) => `${String(p.name ?? '')} ${cell(p, of)}`).join(', ')}`}>
+      <div className="a-columns-scale muted" aria-hidden="true"><span>{shown(top)}</span><span>{shown(floor)}</span></div>
+      {points.map((r, i) => (
+        <div key={i} className="a-column" aria-hidden="true"><b>{cell(r, of)}</b>
+          <span className="a-column-bar"><i style={{ height: `${Math.max(2, ((values[i]! - floor) / (top - floor || 1)) * 100)}%` }} /></span>
+          <Name e={r} size={20} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function Line({ rows, of, fill = false }: { rows: Entry[]; of: string; /** Shades the space under the line. */ fill?: boolean }) {
   const [at, setAt] = useState<number | null>(null)
+  const shade = useId()
   const points = rows.filter((r) => typeof r[of] === 'number')
   if (points.length < 2) return null
   const last = points.length - 1, now = Math.min(at ?? last, last)
@@ -109,7 +139,7 @@ export function Line({ rows, of }: { rows: Entry[]; of: string }) {
       <span><strong>{cell(points[now]!, of)}</strong> <span className="muted">{points[now]!.date !== undefined && `${String(points[now]!.name ?? '')} · `}{when(points[now]!)}</span></span>
       <div className="plot" role="img" aria-label={`${label(of)}: ${points.map((p) => `${when(p)} ${cell(p, of)}`).join(', ')}`} onPointerLeave={() => setAt(null)}
         onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setAt(Math.max(0, Math.min(last, Math.round(((e.clientX - r.left) / r.width) * last)))) }}>
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points={values.map((v, i) => `${x(i)},${y(v)}`).join(' ')} /></svg>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{fill && <><defs><linearGradient id={shade} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity=".22" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></linearGradient></defs><polygon fill={`url(#${CSS.escape(shade)})`} points={`0,100 ${values.map((v, i) => `${x(i)},${y(v)}`).join(' ')} 100,100`} /></>}<polyline points={values.map((v, i) => `${x(i)},${y(v)}`).join(' ')} /></svg>
         <i style={{ left: `${x(now)}%`, top: `${y(values[now]!)}%` }} />
       </div>
       <span className="muted trend-ends"><span>{when(points[0]!)}</span><span>{when(points[last]!)}</span></span>
@@ -194,7 +224,7 @@ export function Parts({ m, before, live }: { m: Message; before: Message[]; live
   // The list only grows, so its length says when it changed. Rebuilding it would redraw everything on every word.
   const kept = useRef<{ n: number; data: Data }>({ n: -1, data: {} })
   if (kept.current.n !== facts.length) kept.current = { n: facts.length, data: Object.fromEntries(facts.map((f) => [f.name, f.data])) }
-  const pics = usePictures(m.parts.some((p) => p.kind === 'text' && /<(champ|item|pin)\s/i.test(p.text)))
+  const pics = usePictures(m.parts.some((p) => p.kind === 'text' && /<(champ|item|pin|tile|ability|rune|spell|splash|kit)\s/i.test(p.text)))
   return (
     <Pics value={pics}>{m.parts.map((p, i) => (p.kind === 'card' ? <CardView key={i} card={p.card} />
       : p.kind === 'text' ? (m.role === 'user' ? <Text key={i} text={p.text} rich={false} /> : <Written key={i} said={p.text} data={kept.current.data} live={live && i === m.parts.length - 1} />) : null))}</Pics>

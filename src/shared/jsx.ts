@@ -9,7 +9,7 @@ export interface Program { lead: string; pieces: Piece[] }
 /** Unlike the older format, components here start with a capital letter. */
 const JSX = /<script\b|<[A-Z]/
 /** These hold nothing, so a forgotten slash doesn't swallow the rest of the answer. */
-const EMPTY = new Set(['Stat', 'Bars', 'Line', 'Table', 'Slider', 'Choice', 'ChampionPicker', 'Champ', 'Item', 'Pin', 'Path', 'Zone', 'br', 'hr'])
+const EMPTY = new Set(['Stat', 'Bars', 'Line', 'Table', 'Slider', 'Choice', 'ChampionPicker', 'Champ', 'Item', 'Ability', 'Rune', 'Spell', 'Splash', 'Kit', 'Pin', 'Path', 'Zone', 'Divider', 'Columns', 'Area', 'Checklist', 'br', 'hr'])
 const MAX_DEPTH = 40
 const q = (s: string) => JSON.stringify(s)
 /** The field a value was read from, such as winRate, which says how to show it. */
