@@ -137,6 +137,9 @@ export interface Profile {
   champions: PlayedChampion[]
 }
 
+/** Whether Arena can be queued right now, and what Riot calls the versions that are on. */
+export interface Arena { open: boolean; names: string[] }
+
 /** What can fill the window. An open chat isn't a tab of its own: it opens from Home or the sidebar. */
 export const TABS = ['home', 'live', 'champions', 'tiers', 'matches', 'chat'] as const
 export type Tab = (typeof TABS)[number]
