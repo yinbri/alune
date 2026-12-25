@@ -197,6 +197,6 @@ export function Parts({ m, before, live }: { m: Message; before: Message[]; live
   const pics = usePictures(m.parts.some((p) => p.kind === 'text' && /<(champ|item|pin)\s/i.test(p.text)))
   return (
     <Pics value={pics}>{m.parts.map((p, i) => (p.kind === 'card' ? <CardView key={i} card={p.card} />
-      : p.kind === 'text' ? (m.role === 'user' ? <Text key={i} text={p.text} /> : <Written key={i} said={p.text} data={kept.current.data} live={live && i === m.parts.length - 1} />) : null))}</Pics>
+      : p.kind === 'text' ? (m.role === 'user' ? <Text key={i} text={p.text} rich={false} /> : <Written key={i} said={p.text} data={kept.current.data} live={live && i === m.parts.length - 1} />) : null))}</Pics>
   )
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { type Augment, type ChampSelect, type ChampionRow, type GameState, LIVE_QUESTIONS, type PlayerState, type TeamState, type View } from '../../../shared/types'
 import { CardView, clock, count, Img, Kda, ROLE, RoleIcon } from '../cards/CardView'
 import { Draft } from './Draft'
+import { Rich } from '../Rich'
 import { Empty, Failed, Page, useLoad } from '../ui'
 
 const OFFERS = 4
@@ -56,7 +57,7 @@ function Augments({ busy, ask }: { busy: boolean; ask(text: string): void }) {
         {found.length > 0 && <ul className="lines">{found.map((a) => <li key={a.name}><button onClick={() => offer(a)}><Img of={a} size={28} /><b>{a.name}</b><span className="muted end">{a.rarity}</span></button></li>)}</ul>}
         {q && data && !found.length && <p className="muted">No augment by that name.</p>}
         {offered.map((n) => { const a = by.get(n); return a && (
-          <div className="offer" key={n}><Img of={a} size={36} /><div><b>{n}</b> <span className="muted">{a.rarity}</span><p>{a.text}</p></div><span className="offer-do"><button onClick={() => take(n)}>I took this</button><button className="quiet" onClick={() => setOffered(offered.filter((x) => x !== n))}>Remove</button></span></div>
+          <div className="offer" key={n}><Img of={a} size={36} /><div><b>{n}</b> <span className="muted">{a.rarity}</span><p><Rich text={a.text} /></p></div><span className="offer-do"><button onClick={() => take(n)}>I took this</button><button className="quiet" onClick={() => setOffered(offered.filter((x) => x !== n))}>Remove</button></span></div>
         ) })}
         {offered.length > 1 && <button className="primary" disabled={busy} onClick={() => ask(`I'm offered these augments: ${offered.join(', ')}. Which fits me best?`)}>Compare these</button>}
         {mine.length > 0 && <div className="mine-augments"><span className="label">Yours</span>{mine.map((n) => { const a = by.get(n); return <button key={n} title={`${a?.text ?? n}\nClick to remove`} aria-label={`Remove ${n}`} onClick={() => save(mine.filter((x) => x !== n))}>{a && <Img of={a} size={20} />}{n}</button> })}</div>}
