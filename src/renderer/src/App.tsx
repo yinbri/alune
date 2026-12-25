@@ -17,6 +17,10 @@ const api = window.companion
 const LABEL: Record<Tab, string> = { home: 'Home', live: 'Live game', champions: 'Champions', tiers: 'Tier list', matches: 'Matches', chat: 'Chat' }
 const NAV = TABS.filter((t) => t !== 'chat')
 const NARROW = 1000
+/** Below this the sidebar starts as icons. Below TINY it opens over the page. */
+const SNUG = matchMedia('(max-width: 1180px)')
+const TINY = matchMedia('(max-width: 700px)')
+const sideSaved = () => localStorage.getItem('side') !== 'closed'
 
 /** Whether the in-game overlay opens at all. It can be switched mid-game too. */
 function OverlaySwitch() {
@@ -30,7 +34,7 @@ export function App() {
   const [trail, setTrail] = useState<Trail>({ places: [{ tab: 'home' }], at: 0 })
   const view = here(trail)
   const setView = useCallback((to: Place | ((now: Place) => Place)) => setTrail((t) => visit(t, typeof to === 'function' ? to(here(t)) : to)), [])
-  const [side, setSide] = useState(() => localStorage.getItem('side') !== 'closed')
+  const [side, setSide] = useState(() => !SNUG.matches && sideSaved())
   const [asking, setAsking] = useState(() => innerWidth >= NARROW && localStorage.getItem('ask') !== 'closed')
   const [account, setAccount] = useState(false)
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -69,7 +73,14 @@ export function App() {
     if (chat && chat !== s.id) void s.open(chat)
     setTrail((t) => ({ ...t, at: t.at + by }))
   }
-  const toggleSide = () => { localStorage.setItem('side', side ? 'closed' : 'open'); setSide(!side) }
+  // In a small window the choice only lasts until the window is resized.
+  const toggleSide = () => { if (!SNUG.matches) localStorage.setItem('side', side ? 'closed' : 'open'); setSide(!side) }
+  useEffect(() => {
+    const fit = () => setSide(!SNUG.matches && sideSaved())
+    SNUG.addEventListener('change', fit)
+    return () => SNUG.removeEventListener('change', fit)
+  }, [])
+  useEffect(() => { if (TINY.matches) setSide(false) }, [view.tab, view.chat])
   const moves = useRef({ step, toggleSide })
   moves.current = { step, toggleSide }
   useEffect(() => {
@@ -101,15 +112,15 @@ export function App() {
 
   const docked = asking && aside
   return (
-    <div className={`app ${docked ? 'docked' : ''} ${side ? '' : 'no-side'}`}>
+    <div className={`app ${docked ? 'docked' : ''} ${side ? '' : 'mini-side'}`}>
       <header className="bar">
-        <button onClick={toggleSide} aria-label={side ? 'Hide sidebar' : 'Show sidebar'} aria-expanded={side} title={`${side ? 'Hide' : 'Show'} sidebar (Ctrl+B)`}><Icon name="sidebar" /></button>
+        <button onClick={toggleSide} aria-label={side ? 'Minimize sidebar' : 'Expand sidebar'} aria-expanded={side} title={`${side ? 'Minimize' : 'Expand'} sidebar (Ctrl+B)`}><Icon name="sidebar" /></button>
         <button onClick={() => step(-1)} disabled={!reach(-1)} aria-label="Back" title="Back (Alt+Left)"><Icon name="back" /></button>
         <button onClick={() => step(1)} disabled={!reach(1)} aria-label="Forward" title="Forward (Alt+Right)"><Icon name="forward" /></button>
         <span className="bar-title">{view.tab === 'chat' && s.list.find((c) => c.id === s.id)?.title}</span>
-        {aside && <button onClick={() => showAsk(!asking)} aria-label={asking ? 'Hide the AI chat' : 'Show the AI chat'} aria-expanded={asking} title={asking ? 'Hide the AI chat' : 'Show the AI chat (Ctrl+K)'}><Icon name="panel" /></button>}
+        {aside && <button onClick={() => showAsk(!asking)} aria-label={asking ? 'Minimize the AI chat' : 'Expand the AI chat'} aria-expanded={asking} title={asking ? 'Minimize the AI chat' : 'Expand the AI chat (Ctrl+K)'}><Icon name="panel" /></button>}
       </header>
-      {side && <nav aria-label="Main">
+      <nav aria-label="Main">
         <div className="brand"><MascotButton size={28} /><span>Alune</span></div>
         {NAV.map((t, i) => (
           <button key={t} className={`tab ${t === view.tab ? 'on' : ''}`} aria-current={t === view.tab ? 'page' : undefined} title={`${LABEL[t]} (Ctrl+${i + 1})`} onClick={() => setView({ tab: t })}>
@@ -121,7 +132,7 @@ export function App() {
         <OverlaySwitch />
         <p className="legal">{LEGAL}</p>
         <AccountButton profile={profile} onOpen={() => setAccount(true)} />
-      </nav>}
+      </nav>
       <main ref={page} className={view.tab === 'chat' ? 'chat-tab' : ''}>
         {view.tab === 'home' && <Home ask={<HomeAsk s={s} playing={playing} onOpen={openChat} />} profile={profile} game={game} draft={draft} ready={s.ready && !s.busy} go={go} onLink={() => setAccount(true)} />}
         {view.tab === 'live' && <Live game={game} draft={draft} rulesPatch={rulesPatch} busy={s.busy || !s.ready} ask={ask} />}
@@ -134,7 +145,8 @@ export function App() {
         <aside className="ask-panel" aria-label="Ask the AI">
           <header><b>Ask</b>
             <button className="quiet" onClick={s.fresh} disabled={s.busy || !s.messages.length} aria-label="New chat" title="New chat (Ctrl+N)"><Icon name="plus" /></button>
-            <button className="quiet" onClick={() => openChat(s.id)} disabled={!s.messages.length} aria-label="Open full chat" title="Open full chat"><Icon name="expand" /></button></header>
+            <button className="quiet" onClick={() => openChat(s.id)} disabled={!s.messages.length} aria-label="Open full chat" title="Open full chat"><Icon name="expand" /></button>
+            <button className="quiet" onClick={() => showAsk(false)} aria-label="Minimize the AI chat" title="Minimize"><Icon name="minus" /></button></header>
           <Chat s={s} view={view} playing={playing} side />
         </aside>
       )}
