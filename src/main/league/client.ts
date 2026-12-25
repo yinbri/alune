@@ -11,7 +11,13 @@ const IDLE = 8_000
 const ROLE: Record<string, Role> = { top: 'top', jungle: 'jungle', middle: 'mid', bottom: 'adc', utility: 'support' }
 // Only champions and roles are read. Names and IDs of players are never touched, because Riot hides them here.
 const cell = z.object({ cellId: z.number(), championId: z.number().default(0), championPickIntent: z.number().default(0), assignedPosition: z.string().default('') })
-export const sessionSchema = z.object({ localPlayerCellId: z.number(), myTeam: z.array(cell), theirTeam: z.array(cell) })
+const action = z.object({ actorCellId: z.number().default(-1), championId: z.number().default(0), type: z.string().default(''), completed: z.boolean().default(false) })
+// Bans and turns are extras: queues without them still read fine.
+export const sessionSchema = z.object({
+  localPlayerCellId: z.number(), myTeam: z.array(cell), theirTeam: z.array(cell),
+  bans: z.object({ myTeamBans: z.array(z.number()).default([]), theirTeamBans: z.array(z.number()).default([]) }).optional().catch(undefined),
+  actions: z.array(z.array(action)).optional().catch(undefined),
+})
 
 /** Reads one page of the League client's local API. Null when the client has nothing there. */
 export const readClient = (url: string): Promise<unknown> => callClient('GET', url)
@@ -40,14 +46,17 @@ export async function callClient(method: 'GET' | 'POST' | 'DELETE', url: string,
   })
 }
 
-export interface Picks { role: Role | null; you: number | null; /** Everyone on your team, you included. */ team: { role: Role | null; champion: number | null; you: boolean }[]; enemies: number[]; /** How many enemies there are, picked or not. */ foes: number }
+export interface Picks { role: Role | null; you: number | null; /** Everyone on your team, you included. */ team: { role: Role | null; champion: number | null; you: boolean }[]; enemies: number[]; /** How many enemies there are, picked or not. */ foes: number; /** Champions nobody can pick. */ banned: number[]; /** True once your own pick is locked in. */ locked: boolean }
 
 export function readSession(raw: unknown): Picks {
   const s = sessionSchema.parse(raw)
   const me = s.myTeam.find((c) => c.cellId === s.localPlayerCellId)
   const champ = (c: z.infer<typeof cell>) => c.championId || c.championPickIntent
   const role = (c?: z.infer<typeof cell>) => ROLE[c?.assignedPosition.toLowerCase() ?? ''] ?? null
+  const turns = (s.actions ?? []).flat().filter((a) => a.completed && a.championId > 0)
   return {
+    banned: [...new Set([...(s.bans?.myTeamBans ?? []), ...(s.bans?.theirTeamBans ?? []), ...turns.filter((a) => a.type === 'ban').map((a) => a.championId)].filter((id) => id > 0))],
+    locked: !!me && turns.some((a) => a.type === 'pick' && a.actorCellId === me.cellId),
     role: role(me),
     you: (me && champ(me)) || null,
     team: s.myTeam.map((c) => ({ role: role(c), champion: champ(c) || null, you: c === me })),

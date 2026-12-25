@@ -1,7 +1,8 @@
 import { type ReactNode, useState } from 'react'
 import { itemsOf, runesOf } from '../../../shared/import'
-import type { BuildCard, Card, ChampionsCard, GameCard, Icon, ItemsCard, ItemSet, MatchupCard, OptionsCard, Rate, Role, RunePage, TeamState, TierListCard, WorthCard } from '../../../shared/types'
+import type { BuildCard, Card, ChampionsCard, GameCard, Icon, ItemsCard, ItemSet, MatchupCard, OptionsCard, PickChoice, PicksCard, Rate, Role, RunePage, TeamState, TierListCard, WorthCard } from '../../../shared/types'
 import { Icon as Glyph } from '../icons'
+import { Rich } from '../Rich'
 
 export const pct = (n: number, digits = 1) => `${(n * 100).toFixed(digits)}%`
 /** Pick and ban rates come rounded to whole percents. */
@@ -149,7 +150,7 @@ const Items = ({ c }: { c: ItemsCard }) => (
     <div className="items">
       {c.items.map((i) => (
         <article key={i.name}><span className="champ"><Img of={i} size={40} /><span><b>{i.name}</b><br /><span className="muted">{count(i.gold)} gold</span></span></span>
-          <ul>{i.stats.map((s) => <li key={s}>{s}</li>)}</ul>{i.effects && <p className="muted">{i.effects}</p>}</article>
+          <ul>{i.stats.map((s) => <li key={s}><Rich text={s} /></li>)}</ul>{i.effects && <p className="muted"><Rich text={i.effects} /></p>}</article>
       ))}
     </div>
   </Frame>
@@ -159,7 +160,7 @@ const Options = ({ c }: { c: OptionsCard }) => (
   <Frame title={c.title}>
     <div className="items">
       {c.options.map((o) => (
-        <article key={o.name}><b>{o.name}</b><p>{o.when}</p><p><span className="tag">+ Upside</span> {o.upside}</p><p><span className="tag">− Downside</span> {o.downside}</p></article>
+        <article key={o.name}><b>{o.name}</b><p><Rich text={o.when} /></p><p><span className="tag">+ Upside</span> <Rich text={o.upside} /></p><p><span className="tag">− Downside</span> <Rich text={o.downside} /></p></article>
       ))}
     </div>
   </Frame>
@@ -216,6 +217,30 @@ function Game({ c }: { c: GameCard }) {
   )
 }
 
+const Choice = ({ p, against }: { p: PickChoice; against: string | null }) => (
+  <li>
+    <Img of={p} size={44} />
+    <div>
+      <span className="pick-head"><b>{p.name}</b><TierMark tier={p.tier} />
+        <span className={`pick-rate ${tone((p.versus ?? p).winRate)}`} title={p.versus && against ? `${p.name}'s win rate into ${against}` : `${p.name}'s win rate in this role`}>{pct((p.versus ?? p).winRate)}</span>
+        {p.versus && against && <span className="muted">into {against}</span>}</span>
+      <ul>{p.reasons.map((r) => <li key={r}><Rich text={r} /></li>)}</ul>
+    </div>
+  </li>
+)
+/** Two short lists: what you play, and what the numbers like most. They can agree. */
+const Picks = ({ c }: { c: PicksCard }) => (
+  <Frame title="What to pick" side={ROLE[c.role]} meta={c}>
+    <div className="picks">
+      <section><h4>Suggested <span className="muted">from champions you play</span></h4>
+        {c.suggested.length ? <ul className="pick-list">{c.suggested.map((p) => <Choice key={p.name} p={p} against={c.opponent} />)}</ul> : <p className="muted">None of your champions are open in this role yet. Alune learns them from the games you play.</p>}</section>
+      <section><h4>Best fit <span className="muted">for this draft, by win rates</span></h4>
+        <ul className="pick-list">{c.optimal.map((p) => <Choice key={p.name} p={p} against={c.opponent} />)}</ul></section>
+    </div>
+    <p className="muted a-note">Built from win rates in the role, into your lane opponent and beside your teammates. Ask Alune how a pick’s abilities fit the two teams.</p>
+  </Frame>
+)
+
 export function CardView({ card: c }: { card: Card }) {
   switch (c.type) {
     case 'matchup': return <Matchup c={c} />
@@ -226,5 +251,6 @@ export function CardView({ card: c }: { card: Card }) {
     case 'game': return <Game c={c} />
     case 'worth': return <WorthView c={c} />
     case 'options': return <Options c={c} />
+    case 'picks': return <Picks c={c} />
   }
 }

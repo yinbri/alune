@@ -2,6 +2,7 @@ import { type ReactNode, useRef, useState } from 'react'
 import { type ChampionPage, type DeepStats, type Icon as Picture, type LadderGame, type Picked, type Region, REGIONS, type RuneSetup } from '../../../shared/types'
 import { count, Crest, Img, Kda, pct, ROLE, RoleIcon, Runes, SMALL_SAMPLE, tone } from '../cards/CardView'
 import { Icon } from '../icons'
+import { Menu } from '../Menu'
 import { Failed, message, Segments, useLoad, useSeen } from '../ui'
 
 const SORTS = [{ id: 'picked', label: 'Most picked' }, { id: 'winning', label: 'Highest win' }] as const
@@ -144,7 +145,7 @@ export function Ladder({ c, home }: { c: ChampionPage; home: Region | null }) {
   return (
     <section className="card" ref={box}>
       <header><h3 title={`Recent ranked games by the players with the most ${c.champion.name} games on this server. OP.GG publishes the list.`}>One-trick builds</h3>
-        <select value={region} aria-label="Server" onChange={(e) => { const r = e.target.value as Region; localStorage.setItem('ladder', r); setRegion(r) }}>{REGIONS.map((r) => <option key={r}>{r}</option>)}</select></header>
+        <Menu label="Server" value={region} onChange={(r) => { localStorage.setItem('ladder', r); setRegion(r) }} options={REGIONS.map((r) => ({ id: r, label: r }))} /></header>
       {error ? <Failed error={error} retry={retry} /> : !data ? <p className="muted">Loading the top {c.champion.name} players’ games…</p> : !games.length ? <p className="muted">None of the top {c.champion.name} players on {region} has a recent ranked game on them.</p> : (
         <div className={`stack ${loading ? 'old' : ''}`}>
           <div className="choice-row"><span className="set-label">{games.length} games<br />{wins}W {games.length - wins}L</span>

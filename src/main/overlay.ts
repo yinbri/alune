@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import { BrowserWindow, globalShortcut, type Rectangle, screen } from 'electron'
-import { type Hotkey, LIVE_QUESTIONS, type OverlayAction, type OverlayState } from '../shared/types'
+import { type Hotkey, LIVE_QUESTIONS, type OverlayAction, type OverlayState, VOICE_KEY } from '../shared/types'
 import { place, WIDTH } from './overlay-place'
 
 const TYPE = 'Control+Shift+Space'
 const HIDE = 'Control+Shift+H'
+const VOICE = VOICE_KEY.replace('Ctrl', 'Control')
 
 /** What's remembered between games. */
 export interface OverlayPrefs { on: boolean; mini: boolean; at: { x: number; y: number } | null }
@@ -157,6 +158,7 @@ export class Overlay {
     this.questions.forEach(([label], i) => add(`Control+Shift+${i + 1}`, label, () => this.quick(i)))
     add(TYPE, 'Type', () => this.setTyping(!this.state.typing))
     add(HIDE, 'Hide', () => this.hide())
+    add(VOICE, 'Voice', () => this.voice())
     return keys
   }
   /** Asks one of the ready-made questions, from its key or its button. */
@@ -167,5 +169,13 @@ export class Overlay {
     if (!this.win.isVisible()) this.win.showInactive()
     this.ask(this.state.conversationId, q)
   }
-  private releaseKeys() { for (const k of [...this.questions.map((_, i) => `Control+Shift+${i + 1}`), TYPE, HIDE]) globalShortcut.unregister(k) }
+  /** Starts recording, or stops and sends. The page does the recording, so League keeps the keyboard. */
+  private voice(): void {
+    if (!this.win) return
+    // The small bar has no room for what you said or the answer.
+    if (this.prefs.mini) this.setMini(false)
+    if (!this.win.isVisible()) this.win.showInactive()
+    this.send('voice-key', null)
+  }
+  private releaseKeys() { for (const k of [...this.questions.map((_, i) => `Control+Shift+${i + 1}`), TYPE, HIDE, VOICE]) globalShortcut.unregister(k) }
 }

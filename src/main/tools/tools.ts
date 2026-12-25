@@ -63,7 +63,7 @@ export function createTools(cards: Cards, dd: DataDragon, arena: Pick<ArenaData,
         const found = (await dd.arenaItems()).filter((i) => !a.stat || i.stats.some((s) => s.toLowerCase().includes(a.stat!.toLowerCase())))
         return found.length ? found.map((i) => `${i.name}, ${i.gold} gold: ${i.stats.join(', ') || 'no stats'}`).join('\n') : `No Arena item gives "${a.stat}".`
       }),
-    tool('get_abilities', 'Returns a champion\'s current abilities and cooldowns. Use before stating any ability fact.', 'Reading abilities',
+    tool('get_abilities', 'Returns a champion\'s current abilities with their damage, ratios, durations and cooldowns by rank, straight from the game. Use before stating any ability fact or number.', 'Reading abilities',
       z.object({ champion }), async (a) => JSON.stringify(await dd.abilities(await dd.champion(a.champion)))),
   ]
 }

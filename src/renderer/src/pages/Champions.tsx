@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { type ChampionPage, type ChampionRow, type Icon as Picture, type Profile, type RankGroup, RANKS, type Rate, type Role, type View } from '../../../shared/types'
+import { type Ability, type ChampionPage, type ChampionRow, type Icon as Picture, type Profile, type RankGroup, RANKS, type Rate, type Role, type View } from '../../../shared/types'
 import { CardView, count, Games, Img, pct, ROLE, RoleIcon, TierMark, tone } from '../cards/CardView'
 import { Icon } from '../icons'
+import { Menu } from '../Menu'
 import { Failed, Page, ROLE_OPTIONS, Segments, Stat, useLoad } from '../ui'
 import { Moved } from './Tiers'
 import { Deep, Ladder } from './stats'
 import { Lengths, Trends } from './trends'
+import { Rich, Tooltip } from '../Rich'
 
 const FILTERS: { id: Role | 'all'; label: string }[] = [{ id: 'all', label: 'All' }, ...ROLE_OPTIONS]
 
@@ -89,6 +91,28 @@ function Teammates({ c, onPick }: { c: ChampionPage; onPick(name: string, role: 
   )
 }
 
+/** The numbers worth a glance: what the game marks as damage, healing or a shield, in the order its tooltip gives them. */
+const KEY_NUMBERS = ['physical', 'magic', 'true', 'heal', 'shield']
+const SHOWN_NUMBERS = 3
+function keyNumbers(detail: Ability['detail']) {
+  const seen = new Set<string>()
+  return (detail ?? []).filter((p) => p.kind && KEY_NUMBERS.includes(p.kind) && /\d/.test(p.text) && !seen.has(p.text) && seen.add(p.text)).slice(0, SHOWN_NUMBERS)
+}
+/** Short enough to scan in champ select: what it does in a sentence, then its main numbers. The game's full tooltip opens on request. */
+function AbilityRow({ a }: { a: Ability }) {
+  const [open, setOpen] = useState(false)
+  const numbers = keyNumbers(a.detail)
+  return (
+    <li><Img of={a} size={44} /><div>
+      <p className="ability-head"><b>{a.name}</b><span className="ability-key">{a.key}</span>{a.cooldown && a.cooldown !== '0' && <span><i>Cooldown</i> {a.cooldown.replaceAll('/', ' / ')}s</span>}{a.cost && <span><i>Cost</i> {a.cost.replaceAll('/', ' / ')}</span>}</p>
+      <p><Rich text={a.text} /></p>
+      {numbers.length > 0 && <ul className="ability-numbers">{numbers.map((n) => <li key={n.text}><Tooltip pieces={[n]} /></li>)}</ul>}
+      {a.detail && <button className="quiet ability-more" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide full details' : 'Full details'}<Icon name="down" size={12} /></button>}
+      {open && a.detail && <p className="tooltip"><Tooltip pieces={a.detail} /></p>}
+    </div></li>
+  )
+}
+
 function Versus({ c, all, enemy, onEnemy }: { c: ChampionPage; all: ChampionRow[]; enemy: string; onEnemy(name: string): void }) {
   const { data, error, loading, retry } = useLoad(() => (enemy ? window.companion.versus(c.champion.name, enemy, c.role) : Promise.resolve([])), `${c.champion.name}|${enemy}|${c.role}`)
   const box = useRef<HTMLElement>(null)
@@ -96,7 +120,7 @@ function Versus({ c, all, enemy, onEnemy }: { c: ChampionPage; all: ChampionRow[
   return (
     <section className="versus-pick" ref={box}>
       <div className="card"><header><h3>Matchup</h3>
-        <select value={enemy} aria-label="Enemy champion" onChange={(e) => onEnemy(e.target.value)}><option value="">Pick an enemy</option>{all.filter((x) => x.name !== c.champion.name).map((x) => <option key={x.name}>{x.name}</option>)}</select></header>
+        <Menu label="Enemy champion" value={enemy} placeholder="Pick an enemy" onChange={onEnemy} options={all.filter((x) => x.name !== c.champion.name).map((x) => ({ id: x.name, label: x.name, icon: <img src={x.icon} alt="" width={20} height={20} loading="lazy" /> }))} /></header>
         {enemy && loading && <p className="muted">Loading {enemy}…</p>}
         {error && <Failed error={error} retry={retry} />}
       </div>
@@ -122,7 +146,7 @@ function Detail({ view, all, go, ask, profile }: { view: View; all: ChampionRow[
       <div>{back}</div>
       <header className="who"><img src={c.champion.icon} alt="" width={80} height={80} /><div><h1>{c.champion.name}</h1>
         {roles.length > 1 ? <Segments label="Role" options={roles.map((id) => ({ ...ROLE_OPTIONS.find((o) => o.id === id)!, label: `${ROLE[id]}${played(id)}` }))} value={c.role} onChange={(role) => { setEnemy(''); go({ tab: 'champions', champion: name, role }) }} /> : <p className="muted">{ROLE[c.role]}{played(c.role)}</p>}</div>
-        <select className="rank" value={rank} aria-label="Rank" onChange={(e) => { const r = e.target.value as RankGroup; localStorage.setItem('rank', r); setRank(r) }}>{RANKS.map((r) => <option key={r} value={r}>{RANK_LABEL[r]}</option>)}</select>
+        <Menu className="rank" label="Rank" value={rank} onChange={(r) => { localStorage.setItem('rank', r); setRank(r) }} options={RANKS.map((r) => ({ id: r, label: RANK_LABEL[r] }))} />
         <button className="ask" onClick={() => ask(`How do I play ${c.champion.name} ${ROLE[c.role].toLowerCase()}?`, { tab: 'champions', champion: name, role: c.role })}><Icon name="chat" />How do I play {c.champion.name}?</button></header>
       {c.stats ? (
         <div className="stats">
@@ -145,7 +169,7 @@ function Detail({ view, all, go, ask, profile }: { view: View; all: ChampionRow[
       <Deep c={c} enemy={enemy} sort={sort} onSort={setSort} />
       <Ladder c={c} home={profile?.region ?? null} />
       <section className="card"><header><h3>Abilities</h3></header>
-        <ul className="abilities">{c.abilities.map((a) => <li key={a.key}><Img of={a} size={44} /><div><b>{a.name}</b> <span className="muted">{a.key}{a.cooldown && a.cooldown !== '0' && ` · ${a.cooldown}s`}</span><p>{a.text}</p></div></li>)}</ul></section>
+        <ul className="abilities">{c.abilities.map((a) => <AbilityRow key={a.key} a={a} />)}</ul></section>
     </div>
   )
 }

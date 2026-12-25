@@ -108,3 +108,29 @@ test('a map keeps its pins, routes and areas, even when a slash is forgotten', (
   expect(map.c.map((n: any) => n.t)).toEqual(['Pin', 'Path', 'Zone'])
   expect(map.p.area).toBe('top')
 })
+
+test('layout blocks: a forgotten slash on a divider keeps the rows after it, and rows nest in columns', () => {
+  const { tree, errors } = run('<Card><Col><Row justify="between"><Text>a</Text><Text weight="medium">b</Text></Row><Divider><Row><Caption>c</Caption></Row></Col></Card>after')
+  expect(errors).toEqual([])
+  const col = find(tree, 'Col')[0]
+  expect(col.c.map((c: { t: string }) => c.t)).toEqual(['Row', 'Divider', 'Row'])
+  expect(find(tree, 'Divider')[0].c).toEqual([])
+  expect(find(tree, 'Grid')).toEqual([])
+  expect(find(run('<Grid columns={9}><Title size="xl">x</Title></Grid>').tree, 'Grid')[0].p.columns).toBe(9) // The app clamps it to 4 when drawing.
+})
+
+test('visual blocks: charts and checklists hold nothing, and a tile keeps what is inside it', () => {
+  const { tree, errors } = run('<Row><Tile of="Ahri"><Columns of={ahri_mid.hardest}><Badge tone="good">Easy</Badge></Tile></Row><Checklist items={["a", "b"]}><Callout tone="danger" title="t">x</Callout>')
+  expect(errors).toEqual([])
+  expect(find(tree, 'Tile')[0].c.map((c: { t: string }) => c.t)).toEqual(['Columns', 'Badge'])
+  expect(find(tree, 'Checklist')[0].p.items).toEqual(['a', 'b'])
+  expect(find(tree, 'Callout')[0].p.tone).toBe('danger')
+})
+
+test('game pictures: abilities, runes and spells hold nothing and can sit in a sentence', () => {
+  const { tree, errors } = run('<Card>Open with <Ability of="Ahri" slot="E">, then <Rune name="Electrocute"> and <Spell name="Flash">.<Kit of="Ahri"><Splash of="Ahri"></Card>')
+  expect(errors).toEqual([])
+  const inside = find(tree, 'Card')[0].c.filter((c: unknown) => typeof c !== 'string').map((c: { t: string }) => c.t)
+  expect(inside).toEqual(['Ability', 'Rune', 'Spell', 'Kit', 'Splash'])
+  expect(find(tree, 'Ability')[0].p).toMatchObject({ of: 'Ahri', slot: 'E' })
+})

@@ -78,14 +78,41 @@ export interface GameState {
 }
 export interface GameCard { type: 'game'; time: number; yours: TeamState; enemy: TeamState }
 export interface WorthCard { type: 'worth'; time: number; champion: string; worth: Worth; itemGold: number; unspent: number; rulesPatch: string }
-export type Card = MatchupCard | ChampionsCard | BuildCard | ItemsCard | TierListCard | OptionsCard | GameCard | WorthCard
+/** One champion you could pick, with the reasons in order of weight. */
+export interface PickChoice extends Icon, Rate {
+  tier: number
+  /** Short sentences, each built from a real number. */
+  reasons: string[]
+  /** This champion's win rate into your lane opponent. */
+  versus?: Rate
+  /** Your own saved results on it. */
+  yours?: { games: number; wins: number; mastery?: number }
+}
+/** What to pick in champ select: from what you play, and from everyone's results. */
+export interface PicksCard extends Meta {
+  type: 'picks'
+  role: Role
+  opponent: string | null
+  /** Champions you've played. Empty until the app has seen your games. */
+  suggested: PickChoice[]
+  optimal: PickChoice[]
+}
+export type Card = MatchupCard | ChampionsCard | BuildCard | ItemsCard | TierListCard | OptionsCard | GameCard | WorthCard | PicksCard
 
 /** One place in champ select. Enemy roles are hidden, so theirs are guesses. */
 export interface Seat { role: Role | null; champion: Icon | null; you: boolean; /** How the champion does in that role. */ rate: (Rate & { tier: number }) | null }
-export interface ChampSelect { role: Role | null; you: Icon | null; team: Seat[]; foes: Seat[]; allies: Icon[]; enemies: Icon[]; opponent: string | null; guessed: boolean; cards: Card[]; error?: string }
+export interface ChampSelect { role: Role | null; you: Icon | null; team: Seat[]; foes: Seat[]; allies: Icon[]; enemies: Icon[]; /** Banned by either team. Missing in states saved by older versions. */ bans?: Icon[]; opponent: string | null; guessed: boolean; cards: Card[]; error?: string }
 /** A champion on the Champions tab, with the roles they're really played in. */
 export interface ChampionRow extends Icon { roles: Role[] }
-export interface Ability extends Icon { key: string; text: string; cooldown: string }
+/** A stretch of an ability's tooltip. `kind` says what it is about, as the game's own tooltip marks it. */
+export interface AbilityPiece { text: string; kind?: 'physical' | 'magic' | 'true' | 'heal' | 'shield' | 'move' | 'speed' | 'vamp' | 'ad' | 'ap' | 'armor' | 'mr' | 'mana' | 'health' | 'status' | 'key' }
+export interface Ability extends Icon {
+  key: string; text: string; cooldown: string
+  /** What it costs to cast at each rank, when it costs anything. */
+  cost?: string
+  /** The game's full tooltip with its real numbers, when every one of them could be read for certain. */
+  detail?: AbilityPiece[]
+}
 /**
  * One lane opponent. `delta` is how much better the champion does into them than champions usually do.
  * `normal` also takes off how far above 50% the champion already is, so a strong champion doesn't look good into everyone.
@@ -202,6 +229,8 @@ export const LIVE_QUESTIONS = {
 /** What the overlay's own buttons do. Grab and drop move it. */
 export const OVERLAY_ACTIONS = ['type', 'done', 'mini', 'hide', 'grab', 'drop'] as const
 export type OverlayAction = (typeof OVERLAY_ACTIONS)[number]
+/** Sent when the voice key is pressed during a game. */
+export const VOICE_KEY = 'Ctrl+Shift+V'
 export interface OverlayState { typing: boolean; /** Shrunk to a small bar. */ mini: boolean; conversationId: string; hotkeys: Hotkey[] }
 
 /** `data` holds facts the app looked up, which the answer's own layout points at by name. It isn't drawn by itself. */
@@ -225,7 +254,14 @@ export interface Picker { models: Model[]; choice: Choice; standard: Choice }
 export interface AiStatus { state: 'starting' | 'signed-out' | 'ready' | 'error'; detail?: string; picker?: Picker }
 
 /** Pictures by name in lower case, for answers that mention a champion or item. */
-export interface Pictures { champions: Record<string, Icon>; items: Record<string, Icon> }
+export interface Pictures {
+  champions: Record<string, Icon>; items: Record<string, Icon>
+  /** By champion: the passive, then Q, W, E and R. */
+  abilities?: Record<string, Icon[]>
+  runes?: Record<string, Icon>
+  /** Summoner spells, such as Flash. */
+  spells?: Record<string, Icon>
+}
 
 export interface CompanionApi {
   pictures(): Promise<Pictures>
@@ -235,7 +271,12 @@ export interface CompanionApi {
   /** Used for every question from now on, in the overlay too. Null goes back to the default. */
   chooseModel(choice: Choice | null): Promise<void>
   reconnect(): Promise<void>
-  ask(conversationId: string, text: string, view?: View): Promise<void>
+  /** `spoken` marks a question that came from the microphone, so misheard names are read kindly. */
+  ask(conversationId: string, text: string, view?: View, spoken?: boolean): Promise<void>
+  /** Loads the voice model while you're still talking. */
+  voiceWarm(): Promise<void>
+  /** Turns one recording into text on this PC: 16,000 samples a second, one channel. Empty when nothing was said. */
+  transcribe(pcm: Float32Array): Promise<string>
   stop(): Promise<void>
   conversations(): Promise<Conversation[]>
   messages(id: string): Promise<Message[]>
@@ -291,6 +332,10 @@ export interface CompanionApi {
   onChampSelect(cb: (c: ChampSelect | null) => void): () => void
   onArena(cb: (a: Arena | null) => void): () => void
   onOverlay(cb: (o: OverlayState) => void): () => void
+  /** The voice key was pressed. Only the overlay hears this. */
+  onVoiceKey(cb: () => void): () => void
+  /** How much of the voice model has been downloaded, from 0 to 1. Only happens the first time. */
+  onVoiceLoading(cb: (share: number) => void): () => void
   onChat(cb: (e: ChatEvent) => void): () => void
   onAiStatus(cb: (s: AiStatus) => void): () => void
 }

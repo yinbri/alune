@@ -3,6 +3,7 @@ import { type Profile, REGIONS, type Region } from '../../shared/types'
 import { Crest } from './cards/CardView'
 import { Icon } from './icons'
 import { ago } from './pages/games'
+import { Menu } from './Menu'
 import { message } from './ui'
 
 const api = window.companion
@@ -37,7 +38,7 @@ function LinkForm({ profile: p, onDone, onCancel }: { profile: Profile | null; o
     <form className="link-form" onSubmit={submit}>
       <div className="link-fields">
         <label><span className="label">Riot ID</span><input className="find" autoFocus value={id} onChange={(e) => setId(e.target.value)} placeholder="Name#NA1" maxLength={60} spellCheck={false} autoComplete="off" aria-invalid={!!error} /></label>
-        <label><span className="label">Region</span><select value={region} onChange={(e) => setRegion(e.target.value as Region)}>{REGIONS.map((r) => <option key={r}>{r}</option>)}</select></label>
+        <div className="field"><span className="label">Region</span><Menu label="Region" value={region} onChange={setRegion} options={REGIONS.map((r) => ({ id: r, label: r }))} /></div>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       <p className="muted">No Riot login or password. The app sends this ID to OP.GG to look up your public rank and games.</p>
