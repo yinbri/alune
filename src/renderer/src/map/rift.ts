@@ -54,13 +54,16 @@ export function place(x: unknown): Point | undefined {
 /** A square part of the map: its left, top and width. */
 export interface Area { x: number; y: number; size: number }
 const around = ([x, y]: Point, size: number): Area => ({ x: Math.min(1 - size, Math.max(0, x - size / 2)), y: Math.min(1 - size, Math.max(0, y - size / 2)), size })
+const CLOSE = 0.2
 export const AREAS: Record<string, Area> = {
   map: { x: 0, y: 0, size: 1 }, top: { x: 0.02, y: 0.02, size: 0.58 }, mid: around([0.5, 0.5], 0.46), bot: { x: 0.4, y: 0.4, size: 0.58 },
   baron: around(PLACES.baron!, 0.42), dragon: around(PLACES.dragon!, 0.42),
 }
-export function area(x: unknown): Area {
-  if (typeof x !== 'string' || !x) return AREAS.map!
+/** A part of the map by name, or around a point. Close is about one screen of the game. */
+export function area(x: unknown, close = false): Area {
+  if (typeof x !== 'string' || !x) { const p = place(x); return p ? around(p, close ? CLOSE : 0.38) : AREAS.map! }
   const name = plain(x)
+  if (close) { const p = FOUND.get(name) ?? FOUND.get(plain(`${x} lane`)); if (p) return around(p, CLOSE) }
   if (Object.hasOwn(AREAS, name)) return AREAS[name]!
   const lane = /^lane (top|mid|bot)$/.exec(name)?.[1]
   if (lane) return AREAS[lane]!

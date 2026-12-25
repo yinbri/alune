@@ -22,6 +22,14 @@ test('places are found however they are worded', () => {
   expect(area('top lane')).toBe(AREAS.top)
   expect(area('constructor')).toBe(AREAS.map)
 })
+test('close-ups center on the place and stay on the map', () => {
+  const pit = area('Baron pit', true), [x, y] = place('baron')!
+  expect(pit.size).toBeLessThan(AREAS.baron!.size)
+  expect([pit.x + pit.size / 2, pit.y + pit.size / 2].map((n) => n.toFixed(6))).toEqual([x, y].map((n) => n.toFixed(6)))
+  for (const n of [...PLACE_NAMES, 'top', 'mid', 'bot']) { const a = area(n, true); expect(a.size, n).toBe(pit.size); expect(Math.min(a.x, a.y, 1 - a.x - a.size, 1 - a.y - a.size), n).toBeGreaterThanOrEqual(-1e-9) }
+  expect(area([50, 25], true).x).toBeCloseTo(0.5 - pit.size / 2)
+  for (const bad of ['the moon', '', undefined, 'map']) expect(area(bad, true)).toBe(AREAS.map)
+})
 test('a proxy route goes around the turret, on open ground', () => {
   const r = route(place('top lane')!, place('their top gap')!, 'your')
   expect(danger(r, 'their')).toBe(0)
