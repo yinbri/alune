@@ -16,6 +16,7 @@ const api: CompanionApi = {
   messages: (id) => ipcRenderer.invoke('messages', id),
   remove: (id) => ipcRenderer.invoke('remove', id),
   pictures: () => ipcRenderer.invoke('pictures'),
+  riftMap: () => ipcRenderer.invoke('rift-map'),
   profile: () => ipcRenderer.invoke('profile'),
   linkAccount: (riotId, region) => ipcRenderer.invoke('link-account', riotId, region),
   unlinkAccount: () => ipcRenderer.invoke('unlink-account'),

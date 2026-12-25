@@ -176,6 +176,8 @@ export interface Pictures { champions: Record<string, Icon>; items: Record<strin
 
 export interface CompanionApi {
   pictures(): Promise<Pictures>
+  /** A detailed picture of Summoner's Rift made from the player's own game files, or null. The first time takes a few seconds. */
+  riftMap(): Promise<string | null>
   aiStatus(): Promise<AiStatus>
   /** Used for every question from now on, in the overlay too. Null goes back to the default. */
   chooseModel(choice: Choice | null): Promise<void>

@@ -475,11 +475,13 @@ code { font: .9em var(--mono); background: var(--raised); padding: 2px 6px; bord
 .map-world { position: absolute; aspect-ratio: 1; transition: width .45s var(--ease), left .45s var(--ease), top .45s var(--ease); }
 .map-world > * { position: absolute; }
 .a-map .map-view img { background: none; border-radius: 0; outline: none; } .a-map .map-view .face { border-radius: 50%; }
+.painted { animation: map-in .4s; } @keyframes map-in { from { opacity: 0; } }
 .map-art, .map-world > svg { inset: 0; width: 100%; height: 100%; }
 .map-world > svg, .map-label, .step { pointer-events: none; }
 .building, .nexus, .pin, .step, .map-world > .map-label { transform: translate(-50%, -50%); }
-.building { width: 20px; height: 20px; object-fit: contain; }
-.nexus { width: 13px; height: 13px; rotate: 45deg; border: 3px solid var(--you); outline: 2px solid #06141c; background: #06141c; transform: none; margin: -7px; }
+/* Buildings grow to fill their spot in the picture when zoomed in. */
+.building { width: max(20px, 1.7%); aspect-ratio: 1; object-fit: contain; } .a-map .map-view .building { border-radius: 50%; background: rgb(5 13 20 / .7); }
+.nexus { width: max(13px, 1.7%); aspect-ratio: 1; translate: -50% -50%; rotate: 45deg; border: 3px solid var(--you); outline: 2px solid #06141c; background: #06141c; transform: none; }
 .nexus.their { border-color: var(--foe); }
 .map-world .range { fill: rgb(62 193 224 / .16); stroke: var(--you); } .map-world .range.their { fill: rgb(255 70 70 / .2); stroke: var(--foe); }
 .map-world .zone { fill: rgb(255 221 110 / .3); stroke: #ffdd6e; } .map-world .zone.their { fill: rgb(255 70 70 / .25); stroke: var(--foe); }

@@ -1,4 +1,4 @@
-import { type CSSProperties, type KeyboardEvent, type PointerEvent, useContext, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, type KeyboardEvent, type PointerEvent, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Pics } from '../Answer'
 import { Segments } from '../ui'
 import { AREAS, area, fit, INHIBITORS, NEXUS, place, type Point, RANGE, route, type Side, TURRETS } from './rift'
@@ -33,14 +33,27 @@ function Face({ of, side }: { of: string; side: Side }) {
   return <span className="face who">{/^(unknown|\?|)$/.test(name) ? '?' : of.trim().slice(0, 3)}</span>
 }
 
+let asked: Promise<string | null> | undefined
+/** The detailed picture, once it's ready. Asked for the first time a map is shown. */
+function usePainted() {
+  const [art, setArt] = useState<string | null>(null)
+  useEffect(() => {
+    let here = true
+    void (asked ??= window.companion.riftMap().catch(() => null)).then((a) => { if (here) setArt(a) })
+    return () => { here = false }
+  }, [])
+  return art
+}
+
 /** Summoner's Rift with things placed on it by name. Icons can be dragged, and routes follow them. */
-export function MiniMap({ start, ranges, pins, paths, zones }: { start: unknown; ranges: string; pins: PinSpec[]; paths: PathSpec[]; zones: ZoneSpec[] }) {
+export function MiniMap({ start, close, ranges, pins, paths, zones }: { start: unknown; close: boolean; ranges: string; pins: PinSpec[]; paths: PathSpec[]; zones: ZoneSpec[] }) {
   const [picked, setPicked] = useState<{ from: unknown; id: string } | null>(null)
   const [moved, setMoved] = useState<Record<string, Point>>({})
   const [held, setHeld] = useState('')
+  const painted = usePainted()
   const world = useRef<HTMLDivElement>(null)
   // Nothing starts out of sight. Icons the player drags don't change the view.
-  const own = useMemo(() => fit(area(start), pins.flatMap((p) => { const at = place(p.at); return at ? [at] : [] })), [start, pins])
+  const own = useMemo(() => fit(area(start, close), pins.flatMap((p) => { const at = place(p.at); return at ? [at] : [] })), [start, close, pins])
   const known = Object.keys(AREAS).find((k) => AREAS[k] === own)
   // The answer can change the area, which then wins over an older click.
   const tab = picked && picked.from === start ? picked.id : (known ?? 'own')
@@ -89,10 +102,11 @@ export function MiniMap({ start, ranges, pins, paths, zones }: { start: unknown;
 
   return (
     <div className="a-map">
-      <div className="a-tabs"><Segments label="Part of the map" options={known ? TABS : [{ id: 'own', label: 'This play' }, ...TABS]} value={tab} onChange={(id) => setPicked({ from: start, id })} /></div>
+      <div className="a-tabs"><Segments label="Part of the map" options={known ? TABS : [{ id: 'own', label: pins.length || paths.length ? 'This play' : 'Close-up' }, ...TABS]} value={tab} onChange={(id) => setPicked({ from: start, id })} /></div>
       <div className="map-view" role="group" aria-label="Map of Summoner’s Rift. Your side is blue, bottom left.">
         <div className="map-world" ref={world} style={{ width: pct(1 / view.size), left: pct(-view.x / view.size), top: pct(-view.y / view.size) }}>
           <img className="map-art" src={ART} alt="" draggable={false} />
+          {painted && <img className="map-art painted" src={painted} alt="" draggable={false} />}
           {NEXUS.map((n) => <span key={n.side} className={`nexus ${n.side}`} style={spot(n.at)} />)}
           {INHIBITORS.map((n, i) => <img key={i} className="building" src={built('inhibitor', n.side)} alt="" style={spot(n.at)} draggable={false} />)}
           {TURRETS.map((t, i) => <img key={i} className="building" src={built('tower', t.side)} alt="" style={spot(t.at)} draggable={false} />)}
@@ -119,7 +133,7 @@ export function MiniMap({ start, ranges, pins, paths, zones }: { start: unknown;
           ))}
         </div>
       </div>
-      <div className="map-foot muted">You’re blue. Drag an icon to move it.{Object.keys(moved).length > 0 && <button onClick={() => setMoved({})}>Reset</button>}</div>
+      <div className="map-foot muted">You’re blue.{pins.length > 0 && ' Drag an icon to move it.'}{Object.keys(moved).length > 0 && <button onClick={() => setMoved({})}>Reset</button>}</div>
     </div>
   )
 }

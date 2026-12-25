@@ -85,7 +85,7 @@ function Block({ n, s }: { n: El; s: Shared }): ReactNode {
     case 'MiniMap': {
       const all = n.c.filter((c): c is El => typeof c !== 'string' && 't' in c)
       const of = (t: string, most: number) => all.filter((c) => c.t === t).slice(0, most)
-      return <MiniMap start={p.area} ranges={words(p.ranges)}
+      return <MiniMap start={p.area} close={/close/i.test(words(p.zoom))} ranges={words(p.ranges)}
         pins={of('Pin', 14).map((c) => ({ key: c.k, of: words(c.p.of), at: c.p.at, side: words(c.p.side), label: words(c.p.label) }))}
         paths={of('Path', 6).map((c) => ({ key: c.k, via: c.p.via, side: words(c.p.side), label: words(c.p.label) }))}
         zones={of('Zone', 6).map((c) => ({ key: c.k, at: c.p.at, tone: words(c.p.tone), label: words(c.p.label) }))} />

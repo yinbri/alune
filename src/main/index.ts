@@ -18,6 +18,7 @@ import { LiveGame } from './league/live'
 import { Imports } from './league/imports'
 import { Overlay, type OverlayPrefs } from './overlay'
 import { OVERLAY_ACTIONS, RANKS, REGIONS, ROLES, TABS, type Choice, type View } from '../shared/types'
+import { RiftMap } from './rift-map'
 import { Store } from './store'
 import { Cards } from './tools/cards'
 import { startToolServer } from './tools/server'
@@ -117,6 +118,8 @@ void app.whenReady().then(async () => {
   const view = z.object({ tab: z.enum(TABS), champion: champion.optional(), role: role.optional(), game: z.number().int().optional() })
   ipcMain.handle('ask', (_e, c, text, v) => chat.ask(id.parse(c), z.string().trim().min(1).max(4000).parse(text), view.optional().parse(v)))
   ipcMain.handle('pictures', () => cards.pictures())
+  const riftMap = new RiftMap(path.join(home, 'rift'), path.join(import.meta.dirname, '../preload/painter.cjs'))
+  ipcMain.handle('rift-map', () => riftMap.get())
   ipcMain.handle('profile', () => profile.current())
   ipcMain.handle('link-account', (_e, r, region) => profile.link(z.string().max(60).parse(r), z.enum(REGIONS).parse(region)))
   ipcMain.handle('unlink-account', () => profile.unlink())
