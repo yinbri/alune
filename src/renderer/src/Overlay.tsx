@@ -17,6 +17,7 @@ import { Icon, type IconName } from './icons'
 import { Status } from './Status'
 import { useChat } from './useChat'
 import { useFollow } from './useFollow'
+import { useVoice } from './useVoice'
 
 const api = window.companion
 const clock = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`
@@ -83,6 +84,9 @@ export function Overlay() {
   const hud = useRef<HTMLDivElement>(null)
   const { messages, status } = useChat(state.conversationId)
   const follow = useFollow(state.conversationId, messages, status)
+  const chatId = useRef('')
+  chatId.current = state.conversationId
+  const voice = useVoice((text) => api.ask(chatId.current, text, undefined, true))
 
   useEffect(() => {
     void api.game().then(setGame)
@@ -93,6 +97,10 @@ export function Overlay() {
     return () => off.forEach((f) => f())
   }, [])
   useEffect(() => { if (state.typing) input.current?.focus() }, [state.typing])
+  // A new recording waits for the answer that's coming. One already running can still be sent.
+  const free = useRef(true)
+  free.current = status === null || voice.state === 'recording'
+  useEffect(() => api.onVoiceKey(() => { if (free.current) voice.toggle() }), [voice.toggle])
   useEffect(() => {
     if (!messages.length) return
     setChat((c) => (c === 'kept' ? c : 'answer'))
@@ -119,7 +127,7 @@ export function Overlay() {
       <header className="hud-bar" data-press {...drag} title="Drag to move">
         {face}<b className="time">{clock(time)}</b>{game.arena ? <span className="kda">{you.kills}/{you.deaths}/{you.assists}</span> : goldLead}
         {next && <span className={`mini-next ${next.up ? 'up' : ''}`}><img src={OBJECTIVES[next.name] ?? dragon} alt={next.name} width={22} height={22} />{next.up ? 'Up' : clock(next.at - time)}</span>}
-        {status !== null && <i className="busy" role="status" aria-label="Answering" />}
+        {voice.state === 'recording' ? <i className="rec" role="status" aria-label="Listening" /> : (status !== null || voice.state === 'working') && <i className="busy" role="status" aria-label="Answering" />}
         <button onClick={() => void api.overlayAct('mini')} aria-label="Expand" title="Expand"><Icon name="expand" /></button>
       </header>
     </div>
@@ -170,7 +178,12 @@ export function Overlay() {
       <section className="hud-ask" data-press>
         <div className="quick">{LIVE_QUESTIONS[mode].map(([q], i) => <button key={q} disabled={status !== null || ai.state !== 'ready'} onClick={() => void api.overlayAsk(i)} title={key(q)}><Icon name={ICONS[mode][i]!} />{q}{key(q) && <kbd>{i + 1}</kbd>}</button>)}</div>
         {ai.state !== 'ready' ? <p className="error">{ai.state === 'signed-out' ? 'Codex isn’t logged in. Run codex login in a terminal.' : (ai.detail ?? 'Starting Codex…')}</p>
-          : state.typing ? (
+          : voice.state !== 'idle' ? (
+            <div className="listening" role="status">
+              {voice.state === 'recording' ? <><i className="rec" /><span>Listening{key('Voice') && <>. <kbd>{key('Voice')!.replaceAll('+', ' ')}</kbd> sends it</>}</span><button className="send" onClick={voice.toggle} aria-label="Send what you said" title="Send"><Icon name="up" /></button><button onClick={voice.cancel} aria-label="Cancel" title="Cancel"><Icon name="close" /></button></>
+                : <><i className="busy" /><span>Writing down what you said</span></>}
+            </div>
+          ) : state.typing ? (
             <form onSubmit={(e) => {
               e.preventDefault()
               if (!draft.trim() || status !== null) return
@@ -181,7 +194,8 @@ export function Overlay() {
               <input ref={input} value={draft} placeholder={game.arena ? 'Augments on offer, or a question' : 'Enter to ask, Esc to go back'} aria-label="Your question" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') void api.overlayAct('done') }} />
               <button className="send" aria-label="Ask" disabled={!draft.trim() || status !== null}><Icon name="up" /></button>
             </form>
-          ) : <button className="ask-bar" onClick={() => void api.overlayAct('type')}><span>{game.arena ? 'Type augments or ask' : 'Ask anything'}</span>{key('Type') && <kbd>{key('Type')!.replaceAll('+', ' ')}</kbd>}</button>}
+          ) : <div className="ask-row"><button className="ask-bar" onClick={() => void api.overlayAct('type')}><span>{game.arena ? 'Type augments or ask' : 'Ask anything'}</span>{key('Type') && <kbd>{key('Type')!.replaceAll('+', ' ')}</kbd>}</button><button className="talk" disabled={status !== null} onClick={voice.toggle} aria-label="Ask by voice" title={key('Voice') ? `Ask by voice. ${key('Voice')}` : 'Ask by voice'}><Icon name="mic" /></button></div>}
+        {voice.note && ai.state === 'ready' && <p className="muted voice-note" role="status">{voice.note}</p>}
       </section>
     </div>
   )

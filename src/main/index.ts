@@ -25,6 +25,8 @@ import { Store } from './store'
 import { Cards } from './tools/cards'
 import { startToolServer } from './tools/server'
 import { createTools } from './tools/tools'
+import { LONGEST, RATE, Transcriber } from './voice/transcriber'
+import createVoiceWorker from './voice/worker?nodeWorker'
 
 const home = process.env.LEAGUE_COMPANION_HOME ?? path.join(os.homedir(), '.league-companion')
 app.setPath('userData', path.join(home, 'window'))
@@ -122,7 +124,11 @@ void app.whenReady().then(async () => {
   const champion = z.string().min(1).max(40)
   const role = z.enum(ROLES)
   const view = z.object({ tab: z.enum(TABS), champion: champion.optional(), role: role.optional(), game: z.number().int().optional() })
-  ipcMain.handle('ask', (_e, c, text, v) => chat.ask(id.parse(c), z.string().trim().min(1).max(4000).parse(text), view.optional().parse(v)))
+  ipcMain.handle('ask', (_e, c, text, v, spoken) => chat.ask(id.parse(c), z.string().trim().min(1).max(4000).parse(text), view.optional().parse(v), z.boolean().optional().parse(spoken)))
+  // The model is fetched once, then kept beside the app's other data.
+  const voice = new Transcriber(() => createVoiceWorker({ workerData: { folder: path.join(home, 'voice') } }), (share) => send('voice-loading', share))
+  ipcMain.handle('voice-warm', () => voice.warm())
+  ipcMain.handle('transcribe', (_e, pcm) => voice.transcribe(z.instanceof(Float32Array).refine((p) => p.length <= (LONGEST + 5) * RATE).parse(pcm)))
   ipcMain.handle('pictures', () => cards.pictures())
   const riftMap = new RiftMap(path.join(home, 'rift'), path.join(import.meta.dirname, '../preload/painter.cjs'), () => !!live.current)
   ipcMain.handle('rift-map', () => riftMap.get())
@@ -176,5 +182,5 @@ void app.whenReady().then(async () => {
   client.start()
   arena.start()
   profile.start()
-  app.on('will-quit', () => { live.stop(); client.stop(); arena.stop(); chatCheck.playing(false); profile.stop(); overlay.close(); ai.stop(); server.close(); store.close() })
+  app.on('will-quit', () => { live.stop(); client.stop(); arena.stop(); chatCheck.playing(false); profile.stop(); overlay.close(); voice.stop(); ai.stop(); server.close(); store.close() })
 }).catch((e) => { console.error(e); app.exit(1) })

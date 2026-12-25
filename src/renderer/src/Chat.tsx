@@ -30,19 +30,19 @@ export function useSession(view: View) {
   // A new chat joins the list as soon as it's being answered.
   useEffect(refresh, [busy, refresh])
 
-  const ask = async (text: string, on: View = view) => {
+  const ask = async (text: string, on: View = view, spoken = false) => {
     if (!text.trim() || busy || !ready) return
     setDraft('')
     setFailed('')
-    try { await api.ask(id, text, on) } catch { setFailed('That question could not be sent. Try again.'); setDraft(text) }
+    try { await api.ask(id, text, on, spoken) } catch { setFailed('That question could not be sent. Try again.'); setDraft(text) }
   }
   /** Asks in a new chat, whatever chat was open before. */
-  const askNew = async (text: string, next: string) => {
+  const askNew = async (text: string, next: string, spoken = false) => {
     setId(next)
     setMessages([])
     setDraft('')
     setFailed('')
-    try { await api.ask(next, text, { tab: 'home' }) } catch { setFailed('That question could not be sent. Try again.'); setDraft(text) }
+    try { await api.ask(next, text, { tab: 'home' }, spoken) } catch { setFailed('That question could not be sent. Try again.'); setDraft(text) }
   }
   const open = async (next: string) => { if (!busy) { const m = await api.messages(next); setId(next); setMessages(m); setFailed('') } }
   const fresh = useCallback(() => { if (!busy) { setId(crypto.randomUUID()); setMessages([]); setFailed('') } }, [busy, setMessages])
@@ -75,14 +75,14 @@ function NotReady({ ai }: { ai: AiStatus }) {
 
 /** The question box at the top of Home. Asking starts a new chat, and the answer opens full size. */
 export function HomeAsk({ s, playing, onOpen }: { s: Session; playing: 'game' | 'arena' | 'draft' | null; onOpen(chat: string): void }) {
-  const ask = (text: string) => { if (!text.trim() || s.busy || !s.ready) return; const id = crypto.randomUUID(); onOpen(id); void s.askNew(text, id) }
+  const ask = (text: string, spoken = false) => { if (!text.trim() || s.busy || !s.ready) return; const id = crypto.randomUUID(); onOpen(id); void s.askNew(text, id, spoken) }
   return (
     <section className="home-ask">
       <MascotButton size={72} mood={s.busy ? 'thinking' : s.ai.state === 'signed-out' || s.ai.state === 'error' ? 'asleep' : 'idle'} />
       <h1>What do you want to know?</h1>
       <div className="dock">
         <NotReady ai={s.ai} />
-        <Composer autoFocus draft={s.draft} picker={s.ai.picker} busy={s.busy} ready={s.ready} onDraft={s.setDraft} onAsk={() => ask(s.draft)} onStop={() => void api.stop()} />
+        <Composer autoFocus draft={s.draft} picker={s.ai.picker} busy={s.busy} ready={s.ready} onDraft={s.setDraft} onAsk={() => ask(s.draft)} onStop={() => void api.stop()} onSpoken={(text) => ask(text, true)} />
         <div className="chips">{suggestions({ tab: 'home' }, playing).map((q) => <button key={q} onClick={() => ask(q)} disabled={!s.ready || s.busy}>{q}</button>)}</div>
       </div>
       {s.busy ? <button className="quiet" onClick={() => onOpen(s.id)}>Answering now. Open the chat</button> : s.list.length > 0 && (
@@ -117,7 +117,7 @@ export function Chat({ s, view, playing, side = false }: { s: Session; view: Vie
         {s.failed && <p className="notice error" role="alert">{s.failed}</p>}
         <NotReady ai={ai} />
         {empty && side && <div className="chips">{suggestions(view, playing).map((q) => <button key={q} onClick={() => void s.ask(q)} disabled={!ready || busy}>{q}</button>)}</div>}
-        <Composer autoFocus={!side} draft={s.draft} picker={ai.picker} busy={busy} ready={ready} onDraft={s.setDraft} onAsk={() => void s.ask(s.draft)} onStop={() => void api.stop()} />
+        <Composer autoFocus={!side} draft={s.draft} picker={ai.picker} busy={busy} ready={ready} onDraft={s.setDraft} onAsk={() => void s.ask(s.draft)} onStop={() => void api.stop()} onSpoken={(text) => s.ask(text, undefined, true)} />
       </div>
     </div>
   )

@@ -26,6 +26,7 @@ const PATHS = {
   person: 'M8 8.5a2.75 2.75 0 1 0 0-5.5 2.75 2.75 0 0 0 0 5.5zM3 13.5c.6-2 2.5-3 5-3s4.4 1 5 3',
   down: 'm4 6 4 4 4-4',
   expand: 'M9.5 3H13v3.5M13 3 9 7M6.5 13H3V9.5M3 13l4-4',
+  mic: 'M8 2a2 2 0 0 0-2 2v4a2 2 0 0 0 4 0V4a2 2 0 0 0-2-2zM3.8 8a4.2 4.2 0 0 0 8.4 0M8 12.2V14',
   contrast: 'M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zM8 2v12',
 }
 export type IconName = keyof typeof PATHS

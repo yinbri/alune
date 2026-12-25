@@ -73,12 +73,14 @@ Set League to **Borderless** and turn on **In-game overlay** in the sidebar. Dur
 | <kbd>1</kbd> | Check your gold value | <kbd>2</kbd> | Ask what to buy next |
 | <kbd>3</kbd> | Assess a fight | <kbd>4</kbd> | Plan the next minute |
 | <kbd>Space</kbd> | Type a question | <kbd>H</kbd> | Hide or show the overlay |
+| <kbd>V</kbd> | Ask by voice: press to talk, press again to send | | |
 
 In **Arena**, keys 1 to 4 ask about augments, items, threats and the next fight. League doesn't share which augments you're offered, so type their names or add them on the Live game page.
 
 ## Data and controls
 
 - **Game data** comes from the local League client and Live Client Data API. Alune also uses Riot Data Dragon for game assets and OP.GG for statistics and linked profiles. Arena augment descriptions come from CommunityDragon.
+- **Voice** is turned into text on your PC, so no sound leaves it. The first time you use it, Alune downloads a 76 MB speech model (Whisper, English only) to `~/.league-companion/voice`. Outside a game, use the microphone button in the chat box, or <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd> while Alune is in front.
 - **Chat** uses your Codex account. Questions and relevant game context can be sent to Codex. Alune stores conversation history and cached data locally in `~/.league-companion`.
 - **Imports** run only when you click an import button. Rune imports replace previous `Companion: ` pages and select the new page. Item imports update `LeagueCompanion.json` for that champion.
 
