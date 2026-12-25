@@ -10,7 +10,7 @@ app.whenReady().then(async () => {
       const c=document.createElement('canvas');c.width=c.height=size;const k=c.getContext('2d')
       const pad=size>=48?size*.03:0,r=(size-2*pad)*.23
       k.beginPath();k.roundRect(pad,pad,size-2*pad,size-2*pad,r);k.clip()
-      k.fillStyle='#f0745e';k.fillRect(0,0,size,size)
+      k.fillStyle='#ffffff';k.fillRect(0,0,size,size)
       k.imageSmoothingEnabled=size<128;k.imageSmoothingQuality='high'
       // Small sizes only show the hooded face, on whole pixels so it stays sharp. One mascot pixel is 10 wide.
       if(size>=48){const w=size*.86;k.drawImage(img,(size-w)/2+size*.005,(size-w)/2,w,w)}else{const [cells,px]={16:[16,1],20:[14,20/14],24:[12,2],32:[16,2],40:[13,3]}[size],o=Math.floor((size-cells*px)/2);k.imageSmoothingEnabled=size===20;const skip=cells>13?1:0;k.drawImage(img,skip?78:88,skip?43:53,(cells-skip)*10,cells*10,o+skip*px,o,(cells-skip)*px,cells*px)}
