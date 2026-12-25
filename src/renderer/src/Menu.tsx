@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Icon } from './icons'
 
 export interface Option<T extends string> { id: T; label: string; icon?: ReactNode }
@@ -72,14 +73,15 @@ export function Menu<T extends string>({ label, options, value, onChange, placeh
         aria-activedescendant={open ? `${id}-${at}` : undefined} onClick={() => (open ? setOpen(false) : show())} onKeyDown={onKey}>
         <span className={chosen ? 'menu-value' : 'menu-value muted'}>{chosen?.icon}{chosen?.label ?? placeholder}</span><Icon name="down" size={14} />
       </button>
-      {open && (
+      {/* Drawn at the end of the page, not beside the button, so it can't change the layout around the button while open. */}
+      {open && createPortal(
         <ul ref={list} id={id} className="menu-list" role="listbox" aria-label={label} popover="manual">
           {options.map((o, i) => (
             <li key={o.id} id={`${id}-${i}`} role="option" aria-selected={o.id === value} className={i === at ? 'at' : ''} onPointerMove={() => setAt(i)} onPointerDown={(e) => e.preventDefault()} onClick={() => pick(o)}>
               <span className="menu-value">{o.icon}{o.label}</span>{o.id === value && <Icon name="check" size={14} />}
             </li>
           ))}
-        </ul>
+        </ul>, document.body,
       )}
     </>
   )
