@@ -23,10 +23,10 @@ const SPOTS: [Side, string, Turret['tier'], number, number][] = [
 ]
 export const TURRETS: Turret[] = SPOTS.map(([side, lane, tier, x, y]) => ({ side, lane, tier, at: at(x, y) }))
 export const INHIBITORS: { side: Side; at: Point }[] = [['your', 1171, 3571], ['your', 3203, 3208], ['your', 3452, 1236], ['their', 11261, 13676], ['their', 11598, 11667], ['their', 13604, 11316]].map(([side, x, y]) => ({ side: side as Side, at: at(x as number, y as number) }))
-export const NEXUS: { side: Side; at: Point }[] = [{ side: 'your', at: at(1551, 1659) }, { side: 'their', at: at(13142, 12964) }]
+export const NEXUS: { side: Side; at: Point }[] = [{ side: 'your', at: at(1551, 1659) }, { side: 'their', at: at(13239, 13237) }]
 
 const PLACES: Record<string, Point> = {
-  'your base': at(1551, 1659), 'their base': at(13142, 12964), dragon: at(9866, 4414), baron: at(4985, 10475), herald: at(4985, 10475), grubs: at(4985, 10475),
+  'your base': at(1551, 1659), 'their base': at(13239, 13237), dragon: at(9866, 4414), baron: at(4985, 10475), herald: at(4985, 10475), grubs: at(4985, 10475),
   'top lane': at(2150, 12650), 'mid lane': at(7410, 7440), 'bot lane': at(12650, 2150), 'top river': at(3500, 11150), 'bot river': at(11300, 3750), 'top scuttle': at(4400, 9600), 'bot scuttle': at(10500, 5170),
   'your blue buff': at(3821, 7901), 'your gromp': at(2110, 8450), 'your wolves': at(3780, 6443), 'your raptors': at(6823, 5507), 'your red buff': at(7765, 4020), 'your krugs': at(8482, 2705),
   'their blue buff': at(11031, 6990), 'their gromp': at(12702, 6443), 'their wolves': at(11008, 8387), 'their raptors': at(7852, 9562), 'their red buff': at(7101, 10900), 'their krugs': at(6317, 12146),
