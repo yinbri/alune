@@ -1,24 +1,8 @@
 import { useEffect, useState } from 'react'
-import type { ChampSelect, RulesStatus, RulesUpdate } from '../../shared/types'
-import { CardView } from './cards/CardView'
+import type { RulesStatus, RulesUpdate } from '../../shared/types'
 import { message } from './ui'
 
 const api = window.companion
-
-export function ChampSelectPanel({ c }: { c: ChampSelect }) {
-  return (
-    <section className="panel" aria-label="Champ select">
-      {c.you && !c.cards.length && <h2>{c.you.name}{c.opponent && ` vs ${c.opponent}`}</h2>}
-      {c.enemies.length > 0 ? (
-        <p className="pickers"><span className="muted">{c.guessed ? 'Lane opponent (a guess):' : 'Lane opponent:'}</span>
-          {c.enemies.map((e) => <button key={e.name} className={e.name === c.opponent ? 'on' : ''} aria-pressed={e.name === c.opponent} onClick={() => void api.chooseOpponent(e.name)}><img src={e.icon} alt="" width={24} height={24} />{e.name}</button>)}</p>
-      ) : <p className="muted">Enemy picks appear here as they are shown.</p>}
-      {!c.role && <p className="muted">No role assigned in this queue.</p>}
-      {c.error && <p className="error">{c.error}</p>}
-      {c.cards.map((card, i) => <CardView key={i} card={card} />)}
-    </section>
-  )
-}
 
 export function RulesPanel({ ready }: { ready: boolean }) {
   const [s, setS] = useState<RulesStatus | null>(null)

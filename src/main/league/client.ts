@@ -40,17 +40,18 @@ export async function callClient(method: 'GET' | 'POST' | 'DELETE', url: string,
   })
 }
 
-export interface Picks { role: Role | null; you: number | null; allies: number[]; enemies: number[] }
+export interface Picks { role: Role | null; you: number | null; /** Everyone on your team, you included. */ team: { role: Role | null; champion: number | null; you: boolean }[]; enemies: number[]; /** How many enemies there are, picked or not. */ foes: number }
 
 export function readSession(raw: unknown): Picks {
   const s = sessionSchema.parse(raw)
   const me = s.myTeam.find((c) => c.cellId === s.localPlayerCellId)
   const champ = (c: z.infer<typeof cell>) => c.championId || c.championPickIntent
+  const role = (c?: z.infer<typeof cell>) => ROLE[c?.assignedPosition.toLowerCase() ?? ''] ?? null
   return {
-    role: ROLE[me?.assignedPosition.toLowerCase() ?? ''] ?? null,
+    role: role(me),
     you: (me && champ(me)) || null,
-    allies: s.myTeam.filter((c) => c !== me).map(champ).filter((id) => id > 0),
-    enemies: s.theirTeam.map((c) => c.championId).filter((id) => id > 0),
+    team: s.myTeam.map((c) => ({ role: role(c), champion: champ(c) || null, you: c === me })),
+    enemies: s.theirTeam.map((c) => c.championId).filter((id) => id > 0), foes: s.theirTeam.length,
   }
 }
 

@@ -78,7 +78,9 @@ export interface GameCard { type: 'game'; time: number; yours: TeamState; enemy:
 export interface WorthCard { type: 'worth'; time: number; champion: string; worth: Worth; itemGold: number; unspent: number; rulesPatch: string }
 export type Card = MatchupCard | ChampionsCard | BuildCard | ItemsCard | TierListCard | OptionsCard | GameCard | WorthCard
 
-export interface ChampSelect { role: Role | null; you: Icon | null; allies: Icon[]; enemies: Icon[]; opponent: string | null; guessed: boolean; cards: Card[]; error?: string }
+/** One place in champ select. Enemy roles are hidden, so theirs are guesses. */
+export interface Seat { role: Role | null; champion: Icon | null; you: boolean; /** How the champion does in that role. */ rate: (Rate & { tier: number }) | null }
+export interface ChampSelect { role: Role | null; you: Icon | null; team: Seat[]; foes: Seat[]; allies: Icon[]; enemies: Icon[]; opponent: string | null; guessed: boolean; cards: Card[]; error?: string }
 /** A champion on the Champions tab, with the roles they're really played in. */
 export interface ChampionRow extends Icon { roles: Role[] }
 export interface Ability extends Icon { key: string; text: string; cooldown: string }

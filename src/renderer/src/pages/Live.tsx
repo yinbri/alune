@@ -1,6 +1,6 @@
 import type { ChampSelect, ChampionRow, GameState, TeamState, View } from '../../../shared/types'
 import { CardView, clock, count, Img, ROLE } from '../cards/CardView'
-import { ChampSelectPanel } from '../Panels'
+import { Draft } from './Draft'
 import { Empty, Page, useLoad } from '../ui'
 
 const QUESTIONS = ['What should I buy next?', 'Can we fight right now?', "What's our plan for the next minute?"]
@@ -35,7 +35,7 @@ export function Live({ game: g, draft, rulesPatch, busy, ask }: { game: GameStat
       </div>
     </Page>
   )
-  if (draft) return <Page title="Champ select"><ChampSelectPanel c={draft} /></Page>
+  if (draft) return <Page title="Champ select"><Draft c={draft} /></Page>
   return (
     <Page title="Live game">
       <Empty title="You’re not in a game">This page opens by itself in champ select. Use Borderless to see the overlay in game.</Empty>
