@@ -43,6 +43,7 @@ export function Draft({ c }: { c: ChampSelect }) {
               </li>
             )
           })}</ul></section>}
+        {!!c.bans?.length && <p className="bans" aria-label="Banned champions"><span className="label">Banned</span>{c.bans.map((b) => <Img key={b.name} of={b} size={26} />)}</p>}
         {!c.role && <p className="muted">No role assigned in this queue.</p>}
         {c.error && <p className="error" role="alert">{c.error}</p>}
         {rest.map((card, i) => <CardView key={i} card={card} />)}

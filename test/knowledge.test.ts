@@ -34,11 +34,16 @@ test('shipped rules load and carry no comments into the prompt', () => {
 test('champ select reads picks but not names', () => {
   const c = (cellId: number, championId: number, assignedPosition = '') => ({ cellId, championId, assignedPosition, gameName: 'Secret' })
   const picks = readSession({ localPlayerCellId: 1, myTeam: [c(0, 86, 'top'), { ...c(1, 0, 'middle'), championPickIntent: 103 }], theirTeam: [c(5, 238), c(6, 0)] })
-  expect(picks).toEqual({ role: 'mid', you: 103, team: [{ role: 'top', champion: 86, you: false }, { role: 'mid', champion: 103, you: true }], enemies: [238], foes: 2 })
+  expect(picks).toEqual({ role: 'mid', you: 103, team: [{ role: 'top', champion: 86, you: false }, { role: 'mid', champion: 103, you: true }], enemies: [238], foes: 2, banned: [], locked: false })
+  // Bans come from the finished list and from turns still in progress. A hover isn't a lock.
+  const turn = (actorCellId: number, type: string, championId: number, completed: boolean) => ({ actorCellId, type, championId, completed })
+  const later = readSession({ localPlayerCellId: 1, myTeam: [c(1, 103, 'middle')], theirTeam: [c(5, 238)], bans: { myTeamBans: [55, 0], theirTeamBans: [84] }, actions: [[turn(0, 'ban', 55, true), turn(5, 'ban', 7, true), turn(6, 'ban', 99, false)], [turn(1, 'pick', 103, false)]] })
+  expect(later).toMatchObject({ banned: [55, 84, 7], locked: false })
+  expect(readSession({ localPlayerCellId: 1, myTeam: [c(1, 103, 'middle')], theirTeam: [], actions: [[turn(1, 'pick', 103, true)]] }).locked).toBe(true)
 })
 
 test('guesses enemy roles from where champions are usually played', () => {
-  const champ = (name: string) => ({ id: name, key: 1, name, opgg: name })
+  const champ = (name: string) => ({ id: name, key: 1, name, opgg: name, tags: [], info: { attack: 5, defense: 5, magic: 5 } })
   const row = (champion: string, play: number) => ({ champion, play, win: 0, pick_rate: 0, ban_rate: 0, tier: 1, rank: 1 })
   const lanes = new Map([['top', [row('Garen', 90000), row('Sett', 50000)]], ['mid', [row('Garen', 900), row('Zed', 160000)]], ['support', [row('Sett', 20000)]]] as const)
   const guess = (names: string[], sure?: { champion: string; role: 'mid' }) => Object.fromEntries(guessRoles(names.map(champ), lanes as any, sure))

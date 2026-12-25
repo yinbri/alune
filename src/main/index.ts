@@ -89,8 +89,8 @@ void app.whenReady().then(async () => {
     else { myAugments = []; overlay.close(); profile.gameEnded() }
     send('game', g)
   })
-  const draft = new ChampSelectHelper(dd, opgg, cards, (c) => send('champ-select', c))
-  const profile = new PlayerProfile(store, dd, (p) => send('profile', p))
+  const profile = new PlayerProfile(store, dd, (p) => { send('profile', p); draft.again() })
+  const draft = new ChampSelectHelper(dd, opgg, cards, (c) => send('champ-select', c), () => profile.current())
   const client = new LeagueClient((p) => draft.update(p))
   const arena = new ArenaWatch((a) => send('arena', a))
   const chatCheck = new ChatCheck((r) => store.save('chat-check', r))

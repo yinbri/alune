@@ -14,7 +14,7 @@ const runeIds = (r: { primary_page_id?: number | null; secondary_page_id?: numbe
 export class Cards {
   constructor(private dd: DataDragon, private opgg: Opgg) {}
 
-  private async meta(from = source('emerald_plus')) { return { patch: publicPatch(await this.dd.patch()), source: from } }
+  async meta(from = source('emerald_plus')) { return { patch: publicPatch(await this.dd.patch()), source: from } }
   private async set(s: OpggSet): Promise<ItemSet> {
     const items = await Promise.all(s.ids.map((id, i): Promise<Icon> => this.dd.itemIcon(id, s.ids_names[i] ?? 'Unknown item')))
     return { items, winRate: s.play ? s.win / s.play : 0, games: s.play, pickRate: s.pick_rate }

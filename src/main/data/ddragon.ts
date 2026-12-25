@@ -4,13 +4,13 @@ import type { Store } from '../store'
 const CDN = 'https://ddragon.leagueoflegends.com'
 const HOUR = 3_600_000
 
-interface RawChampion { id: string; key: string; name: string }
+interface RawChampion { id: string; key: string; name: string; tags?: string[]; info?: { attack: number; defense: number; magic: number } }
 interface RawItem {
   name: string; description: string; from?: string[]; into?: string[]
   gold: { base: number; total: number; purchasable: boolean }; specialRecipe?: number; maps: Record<string, boolean>
 }
 interface RawSpell { image: { full: string }; name: string; description: string; cooldownBurn: string; costBurn: string }
-export interface Champion { id: string; key: number; name: string; opgg: string }
+export interface Champion { id: string; key: number; name: string; opgg: string; /** Riot's classes, such as Tank or Mage. */ tags: string[]; /** Riot's own 1 to 10 ratings. */ info: { attack: number; defense: number; magic: number } }
 export interface Item { id: number; name: string; gold: number; stats: string[]; effects: string }
 
 const squash = (s: string) => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '')
@@ -58,7 +58,7 @@ export class DataDragon {
 
   async champions(): Promise<Champion[]> {
     const raw = await this.file<Record<string, RawChampion>>('champion')
-    return Object.values(raw).map((c) => ({ id: c.id, key: Number(c.key), name: c.name, opgg: c.name.toUpperCase().replace(/[.']/g, '').replace(/[^A-Z]+/g, '_') }))
+    return Object.values(raw).map((c) => ({ id: c.id, key: Number(c.key), name: c.name, opgg: c.name.toUpperCase().replace(/[.']/g, '').replace(/[^A-Z]+/g, '_'), tags: c.tags ?? [], info: c.info ?? { attack: 5, defense: 5, magic: 5 } }))
   }
   async champion(query: string): Promise<Champion> {
     const q = NICKNAMES[squash(query)] ?? squash(query)
@@ -86,7 +86,7 @@ export class DataDragon {
     const img = `${CDN}/cdn/${await this.version()}/img`
     return [
       { key: 'Passive', name: d.passive.name, icon: `${img}/passive/${d.passive.image.full}`, text: plain(d.passive.description), cooldown: '' },
-      ...d.spells.map((s, i) => ({ key: 'QWER'[i]!, name: s.name, icon: `${img}/spell/${s.image.full}`, text: plain(s.description), cooldown: s.cooldownBurn })),
+      ...d.spells.map((s, i) => ({ key: 'QWER'[i]!, name: s.name, icon: `${img}/spell/${s.image.full}`, text: plain(s.description), cooldown: s.cooldownBurn, ...(s.costBurn && s.costBurn !== '0' && { cost: s.costBurn }) })),
     ]
   }
   async summonerSpells(ids: number[]): Promise<Icon[]> {
