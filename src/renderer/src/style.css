@@ -469,3 +469,8 @@ code { font: .9em var(--mono); background: var(--raised); padding: 2px 6px; bord
 
 /* Putting a build into League */
 .imports { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .imports button { display: inline-flex; align-items: center; gap: 6px; } .imports .error { flex-basis: 100%; } .hud .imports { display: none; }
+/* Arena */
+.augments input { width: 100%; } .augments .lines { margin: 0; }
+.offer { display: flex; align-items: flex-start; gap: 12px; } .offer > div { flex: 1; min-width: 0; } .offer p { margin: 2px 0 0; font-size: .875rem; color: var(--muted); } .offer-do { display: grid; gap: 4px; }
+.mine-augments { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .mine-augments button { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 5px; font-size: .8125rem; }
+.lobby { grid-template-columns: repeat(3, auto); justify-content: space-between; } .lobby > div { display: grid; gap: 3px; } .lobby .wide { grid-column: 1 / -1; } .lobby small { color: var(--muted); font-size: .6875rem; } .lobby span { display: flex; gap: 3px; } .lobby .unplaced { flex-wrap: wrap; } .lobby .unplaced .face { border-color: rgb(255 255 255 / .3); }

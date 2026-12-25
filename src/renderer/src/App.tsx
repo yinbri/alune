@@ -50,7 +50,7 @@ export function App() {
   // Home and an open chat have their own question box.
   const aside = view.tab !== 'chat' && view.tab !== 'home'
   const openChat = (chat: string) => setView({ tab: 'chat', chat })
-  const playing = game ? 'game' : draft ? 'draft' : null
+  const playing = game ? (game.arena ? 'arena' : 'game') : draft ? 'draft' : null
 
   useEffect(() => {
     void api.profile().then(setProfile)

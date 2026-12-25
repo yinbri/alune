@@ -51,11 +51,12 @@ export function useSession(view: View) {
 }
 export type Session = ReturnType<typeof useSession>
 
-function suggestions(v: View, playing: 'game' | 'draft' | null): string[] {
+function suggestions(v: View, playing: 'game' | 'arena' | 'draft' | null): string[] {
   if (v.tab === 'champions' && v.champion) return [`What should I build on ${v.champion}?`, `Who counters ${v.champion}?`, `How do I lane as ${v.champion}?`]
   if (v.tab === 'tiers') return ['Which of these are easiest to learn?', 'What makes the top picks strong?']
   if (v.tab === 'matches') return v.game ? ['What stands out in this game?', 'Was my farm good enough?'] : ['How am I doing lately?', 'What should I work on?']
   if (playing === 'game') return ['What am I worth right now?', 'Who is their biggest threat?', 'Is it a good time to recall?']
+  if (playing === 'arena') return ['What kind of augments should I look for?', 'What should I buy next?', 'Who should we worry about?']
   if (playing === 'draft') return ['How do I play this matchup?', 'What does our team need?']
   return ['How do I play Ahri into Zed?', 'How am I doing lately?', 'Zhonya’s or Banshee’s?', 'How do bounties work?']
 }
@@ -73,7 +74,7 @@ function NotReady({ ai }: { ai: AiStatus }) {
 }
 
 /** The question box at the top of Home. Asking starts a new chat, and the answer opens full size. */
-export function HomeAsk({ s, playing, onOpen }: { s: Session; playing: 'game' | 'draft' | null; onOpen(chat: string): void }) {
+export function HomeAsk({ s, playing, onOpen }: { s: Session; playing: 'game' | 'arena' | 'draft' | null; onOpen(chat: string): void }) {
   const ask = (text: string) => { if (!text.trim() || s.busy || !s.ready) return; const id = crypto.randomUUID(); onOpen(id); void s.askNew(text, id) }
   return (
     <section className="home-ask">
@@ -91,7 +92,7 @@ export function HomeAsk({ s, playing, onOpen }: { s: Session; playing: 'game' | 
   )
 }
 
-export function Chat({ s, view, playing, side = false }: { s: Session; view: View; playing: 'game' | 'draft' | null; side?: boolean }) {
+export function Chat({ s, view, playing, side = false }: { s: Session; view: View; playing: 'game' | 'arena' | 'draft' | null; side?: boolean }) {
   const { ai, messages, status, busy, ready } = s
   const follow = useFollow(s.id, messages, status)
   const empty = messages.length === 0
