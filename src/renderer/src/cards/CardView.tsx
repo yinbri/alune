@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from 'react'
 import { itemsOf, runesOf } from '../../../shared/import'
+import type { RankGroup } from '../../../shared/types'
 import type { BuildCard, Card, ChampionsCard, GameCard, Icon, ItemsCard, ItemSet, MatchupCard, OptionsCard, PickChoice, PicksCard, Rate, Role, RunePage, TeamState, TierListCard, WorthCard } from '../../../shared/types'
 import { Icon as Glyph } from '../icons'
 import { Rich } from '../Rich'
@@ -16,6 +17,12 @@ const FILE: Record<Role, string> = { top: 'top', jungle: 'jungle', mid: 'middle'
 /** The game's own role icon. The role is always written nearby or in the tooltip. */
 export const RoleIcon = ({ role, size = 16 }: { role: Role; size?: number }) => <img className="art" src={`${ART}/svg/position-${FILE[role]}.svg`} alt="" title={ROLE[role]} width={size} height={size} />
 export const Crest = ({ tier, size = 24 }: { tier: string; size?: number }) => <img className="art" src={`${ART}/images/ranked-mini-crests/${tier.toLowerCase() || 'unranked'}.svg`} alt="" width={size} height={size} />
+export const RANK_LABEL: Record<RankGroup, string> = {
+  emerald_plus: 'Emerald +', all: 'All ranks', challenger: 'Challenger', grandmaster: 'Grandmaster', master_plus: 'Master +', master: 'Master', diamond_plus: 'Diamond +', diamond: 'Diamond',
+  emerald: 'Emerald', platinum_plus: 'Platinum +', platinum: 'Platinum', gold_plus: 'Gold +', gold: 'Gold', silver: 'Silver', bronze: 'Bronze', iron: 'Iron',
+}
+/** A group of ranks by name, with the crest of its lowest rank. "All ranks" has no crest of its own. */
+export const Rank = ({ group, size = 16 }: { group: RankGroup; size?: number }) => <span className="role-tag rank-tag">{group !== 'all' && <Crest tier={group.replace('_plus', '')} size={size} />}{RANK_LABEL[group]}</span>
 export const Kda = ({ of: p }: { of: { kills: number; deaths: number; assists: number } }) => <span className="kda-text"><span className="good">{p.kills}</span> / <span className="bad">{p.deaths}</span> / <span className="helped">{p.assists}</span></span>
 /** Green from 50% up, red below. */
 export const tone = (winRate: number) => (winRate >= 0.5 ? 'good' : 'bad')

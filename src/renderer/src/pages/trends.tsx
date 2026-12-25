@@ -1,6 +1,6 @@
 import { type PointerEvent, useState } from 'react'
 import type { ChampionPage } from '../../../shared/types'
-import { pct, WinBar } from '../cards/CardView'
+import { pct, Rank, WinBar } from '../cards/CardView'
 
 /** Win rate by how long games last. */
 export function Lengths({ c }: { c: ChampionPage }) {
@@ -8,7 +8,7 @@ export function Lengths({ c }: { c: ChampionPage }) {
   const name = (l: ChampionPage['lengths'][number]) => (l.from === 0 ? `Under ${l.to} min` : l.to ? `${l.from}–${l.to} min` : `${l.from}+ min`)
   return (
     <section className="card">
-      <header><h3>Game length</h3>{c.rank !== 'emerald_plus' && <span className="side">Emerald+</span>}</header>
+      <header><h3>Game length</h3>{c.rank !== 'emerald_plus' && <span className="side"><Rank group="emerald_plus" /></span>}</header>
       <div className="lengths">{c.lengths.map((l) => <div key={l.from}><span>{name(l)}</span><b>{pct(l.winRate)}</b><WinBar rate={{ winRate: l.winRate }} label={name(l)} /></div>)}</div>
     </section>
   )
@@ -39,6 +39,6 @@ function Trend({ label, list, of }: { label: string; list: Point[]; of: 'win' | 
 }
 
 export const Trends = ({ c }: { c: ChampionPage }) => (c.trends.length > 1 ? (
-  <section className="card"><header><h3>Over the last {c.trends.length} patches</h3>{c.rank !== 'emerald_plus' && <span className="side">Emerald+</span>}</header>
+  <section className="card"><header><h3>Over the last {c.trends.length} patches</h3>{c.rank !== 'emerald_plus' && <span className="side"><Rank group="emerald_plus" /></span>}</header>
     <div className="trends"><Trend label="Win rate" list={c.trends} of="win" /><Trend label="Pick rate" list={c.trends} of="pick" /><Trend label="Ban rate" list={c.trends} of="ban" /></div></section>
 ) : null)

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { type Ability, type ChampionPage, type ChampionRow, type Icon as Picture, type Profile, type RankGroup, RANKS, type Rate, type Role, type View } from '../../../shared/types'
-import { CardView, count, Games, Img, pct, ROLE, RoleIcon, TierMark, tone } from '../cards/CardView'
+import { CardView, count, Crest, Games, Img, pct, Rank, RANK_LABEL, ROLE, RoleIcon, TierMark, tone } from '../cards/CardView'
 import { Icon } from '../icons'
 import { Menu } from '../Menu'
 import { Failed, Page, ROLE_OPTIONS, Segments, Stat, useLoad } from '../ui'
@@ -27,10 +27,6 @@ function Grid({ all, go }: { all: ChampionRow[]; go(v: View): void }) {
   )
 }
 
-const RANK_LABEL: Record<RankGroup, string> = {
-  emerald_plus: 'Emerald +', all: 'All ranks', challenger: 'Challenger', grandmaster: 'Grandmaster', master_plus: 'Master +', master: 'Master', diamond_plus: 'Diamond +', diamond: 'Diamond',
-  emerald: 'Emerald', platinum_plus: 'Platinum +', platinum: 'Platinum', gold_plus: 'Gold +', gold: 'Gold', silver: 'Silver', bronze: 'Bronze', iron: 'Iron',
-}
 const signed = (n: number) => `${n < 0 ? '−' : '+'}${Math.abs(n * 100).toFixed(1)}`
 
 const ORDERS = [{ id: 'hard', label: 'Hardest' }, { id: 'easy', label: 'Easiest' }, { id: 'delta', label: 'Best delta' }, { id: 'common', label: 'Most played' }] as const
@@ -50,7 +46,7 @@ function Matchups({ c, onPick }: { c: ChampionPage; onPick(name: string): void }
     : [...pool].sort((a, b) => (a.winRate - b.winRate) * (order === 'hard' ? 1 : -1))
   return (
     <section className="card">
-      <header><h3>Matchups</h3>{c.rank !== 'emerald_plus' && <span className="side">Emerald+</span>}</header>
+      <header><h3>Matchups</h3>{c.rank !== 'emerald_plus' && <span className="side"><Rank group="emerald_plus" /></span>}</header>
       <Segments label="Order" options={ORDERS} value={order} onChange={setOrder} />
       {list.length ? <ul className="lines">{list.slice(0, open ? undefined : FIRST).map((m) => {
         const told = m.delta === undefined ? `Compared with ${c.champion.name}’s average of ${pct(usual)}`
@@ -187,12 +183,12 @@ function Detail({ view, all, go, ask, profile }: { view: View; all: ChampionRow[
       <div>{back}</div>
       <header className="who" id="s-top"><img src={c.champion.icon} alt="" width={80} height={80} /><div><h1>{c.champion.name}</h1>
         {roles.length > 1 ? <Segments label="Role" options={roles.map((id) => ({ ...ROLE_OPTIONS.find((o) => o.id === id)!, label: `${ROLE[id]}${played(id)}` }))} value={c.role} onChange={(role) => { setEnemy(''); go({ tab: 'champions', champion: name, role }) }} /> : <p className="muted">{ROLE[c.role]}{played(c.role)}</p>}</div>
-        <Menu className="rank" label="Rank" value={rank} onChange={(r) => { localStorage.setItem('rank', r); setRank(r) }} options={RANKS.map((r) => ({ id: r, label: RANK_LABEL[r] }))} />
+        <Menu className="rank" label="Rank" value={rank} onChange={(r) => { localStorage.setItem('rank', r); setRank(r) }} options={RANKS.map((r) => ({ id: r, label: RANK_LABEL[r], icon: r === 'all' ? <span className="no-crest" /> : <Crest tier={r.replace('_plus', '')} size={20} /> }))} />
         <button className="ask" onClick={() => ask(`How do I play ${c.champion.name} ${ROLE[c.role].toLowerCase()}?`, { tab: 'champions', champion: name, role: c.role })}><Icon name="chat" />How do I play {c.champion.name}?</button></header>
       <Sections of={`${c.champion.name}|${c.role}`} />
       {c.stats ? (
         <div className="stats">
-          {c.place && <Stat label="Tier" value={<TierMark tier={c.place.tier} />} note={<>#{c.place.rank} of {c.place.of}{rank !== 'emerald_plus' && ' in Emerald +'} <Moved by={c.place.moved} /></>} />}
+          {c.place && <Stat label="Tier" value={<TierMark tier={c.place.tier} />} note={<>#{c.place.rank} of {c.place.of}{rank !== 'emerald_plus' && <> in <Rank group="emerald_plus" /></>} <Moved by={c.place.moved} /></>} />}
           <Stat label="Win rate" value={pct(c.stats.winRate)} note={`${count(c.stats.games)} games`} />
           <Stat label="Pick rate" value={pct(c.stats.pickRate)} /><Stat label="Ban rate" value={pct(c.stats.banRate)} /><Stat label="KDA" value={c.stats.kda.toFixed(2)} />
           {you && <Stat label="You" value={`${you.wins}W ${you.games - you.wins}L`} note={`${((you.kills + you.assists) / Math.max(1, you.deaths)).toFixed(1)} KDA · ${you.csPerMinute.toFixed(1)} CS/min`} />}

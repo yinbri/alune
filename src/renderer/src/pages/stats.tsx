@@ -1,6 +1,6 @@
 import { type ReactNode, useRef, useState } from 'react'
 import { type ChampionPage, type DeepStats, type Icon as Picture, type LadderGame, type Picked, type Region, REGIONS, type RuneSetup } from '../../../shared/types'
-import { count, Crest, Img, Kda, pct, ROLE, RoleIcon, Runes, SMALL_SAMPLE, tone } from '../cards/CardView'
+import { count, Crest, Img, Kda, pct, Rank, ROLE, RoleIcon, Runes, SMALL_SAMPLE, tone } from '../cards/CardView'
 import { Icon } from '../icons'
 import { Menu } from '../Menu'
 import { Failed, message, Segments, useLoad, useSeen } from '../ui'
@@ -102,7 +102,7 @@ export function Deep({ c, enemy, sort, onSort }: { c: ChampionPage; enemy: strin
   const skills = ordered(d.skills.filter((s, i) => i === 0 || s.games >= FEW), sort)
   return (
     <section className={`stack ${loading ? 'old' : ''}`}>
-      {head(d.single ? `Only games into ${d.against[0]} · Emerald +` : <span title={`Added up from games into ${d.against.join(', ')}`}>Games into {c.champion.name}’s {d.against.length} most common lanes · Emerald +</span>)}
+      {head(<>{d.single ? `Only games into ${d.against[0]}` : <span title={`Added up from games into ${d.against.join(', ')}`}>Games into {c.champion.name}’s {d.against.length} most common lanes</span>} · <Rank group="emerald_plus" /></>)}
       <section className="card">
         <header><h3>Items</h3><span className="side" title="Later items look stronger because only games that last, often won ones, reach them.">{count(d.games)} games</span></header>
         <Choices label="Start" rows={d.starters} sort={sort} icons={(r) => r.items} size={26} />
