@@ -100,6 +100,19 @@ export class DataDragon {
       ...d.spells.map((s, i) => ({ key: 'QWER'[i]!, name: s.name, icon: `${img}/spell/${s.image.full}`, text: plain(s.description), cooldown: s.cooldownBurn, ...(s.costBurn && s.costBurn !== '0' && { cost: s.costBurn }), ...(detail[i] && { detail: detail[i] }) })),
     ]
   }
+  /** Every champion's passive and four abilities with their pictures, by champion name in lower case. */
+  async allKits(): Promise<Record<string, Icon[]>> {
+    const v = await this.version()
+    return this.store.cached(`dd:${v}:kits`, 30 * 24 * HOUR, async () => {
+      const raw = (await getJson<{ data: Record<string, RawKit & { name: string }> }>(`${CDN}/cdn/${v}/data/en_US/championFull.json`)).data
+      return Object.fromEntries(Object.values(raw).map((d) => [d.name.toLowerCase(), [{ name: d.passive.name, icon: `${CDN}/cdn/${v}/img/passive/${d.passive.image.full}` }, ...d.spells.map((s) => ({ name: s.name, icon: `${CDN}/cdn/${v}/img/spell/${s.image.full}` }))]]))
+    })
+  }
+  async allSummonerSpells(): Promise<Icon[]> {
+    const all = Object.values(await this.file<Record<string, { name: string; image: { full: string } }>>('summoner'))
+    const v = await this.version()
+    return all.filter((s) => s.name).map((s) => ({ name: s.name, icon: `${CDN}/cdn/${v}/img/spell/${s.image.full}` }))
+  }
   async summonerSpells(ids: number[]): Promise<Icon[]> {
     const all = Object.values(await this.file<Record<string, { key: string; name: string; image: { full: string } }>>('summoner'))
     const v = await this.version()

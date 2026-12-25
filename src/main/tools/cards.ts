@@ -103,11 +103,16 @@ export class Cards {
 
   private lanes() { return Promise.all(ROLES.map(async (role) => ({ role, rows: await this.opgg.lane(role).catch((): LaneRow[] => []) }))) }
 
-  /** Every champion and item picture, by name. */
+  /** Every champion, item, ability, rune and summoner spell picture, by name. The newer kinds are left out if they can't be fetched. */
   async pictures(): Promise<Pictures> {
     const [champions, items] = await Promise.all([this.dd.champions(), this.dd.items()])
     const by = (list: Icon[]) => Object.fromEntries(list.map((i) => [i.name.toLowerCase(), i]))
-    return { champions: by(await Promise.all(champions.map((c) => this.dd.championIcon(c)))), items: by(await Promise.all(items.map((i) => this.dd.itemIcon(i.id, i.name)))) }
+    const [abilities, trees, spells] = await Promise.all([this.dd.allKits().catch(() => undefined), this.dd.runeTrees().catch(() => undefined), this.dd.allSummonerSpells().catch(() => undefined)])
+    const runes = trees?.flatMap((t) => [{ name: t.name, icon: t.icon }, ...t.slots.flat().map((r) => ({ name: r.name, icon: r.icon }))])
+    return {
+      champions: by(await Promise.all(champions.map((c) => this.dd.championIcon(c)))), items: by(await Promise.all(items.map((i) => this.dd.itemIcon(i.id, i.name)))),
+      ...(abilities && { abilities }), ...(runes && { runes: by(runes) }), ...(spells && { spells: by(spells) }),
+    }
   }
 
   async championList(): Promise<ChampionRow[]> {

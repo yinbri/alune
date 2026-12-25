@@ -213,7 +213,14 @@ export interface Picker { models: Model[]; choice: Choice; standard: Choice }
 export interface AiStatus { state: 'starting' | 'signed-out' | 'ready' | 'error'; detail?: string; picker?: Picker }
 
 /** Pictures by name in lower case, for answers that mention a champion or item. */
-export interface Pictures { champions: Record<string, Icon>; items: Record<string, Icon> }
+export interface Pictures {
+  champions: Record<string, Icon>; items: Record<string, Icon>
+  /** By champion: the passive, then Q, W, E and R. */
+  abilities?: Record<string, Icon[]>
+  runes?: Record<string, Icon>
+  /** Summoner spells, such as Flash. */
+  spells?: Record<string, Icon>
+}
 
 export interface CompanionApi {
   pictures(): Promise<Pictures>
