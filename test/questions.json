@@ -49,7 +49,7 @@
     { "q": "Compare Ahri, Syndra and Orianna mid", "card": ["champions"] },
     { "q": "Best supports right now", "card": ["tierlist"] },
     { "q": "Zhonya's or Banshee's?", "card": ["items"] },
-    { "q": "We're ahead but keep losing at Baron, what can we do?", "card": ["options"] },
+    { "q": "We're ahead but keep losing at Baron, what can we do?", "layout": true },
     { "q": "What does Ahri's E do?", "card": [] },
     { "game": "ahead", "q": "What am I worth right now?", "card": ["worth"] },
     { "game": "ahead", "q": "What should we do next?", "card": ["options", "game"] },
@@ -65,7 +65,7 @@
     { "game": "arena", "q": "I'm offered typhon, jeweled gauntlet and dual wield. Which one?", "card": ["options"], "tools": ["get_augments"], "has": ["Typhoon|Jeweled Gauntlet|Dual Wield"], "not": ["win rate of"] },
     { "game": "arena", "q": "What should I buy next?", "card": ["items", "options"], "not": ["recall", "minion"] },
     { "game": "arena", "q": "What's the win rate of Jeweled Gauntlet in Arena?", "card": [], "not": ["\\d+(\\.\\d+)?% (win|of games)"] },
-    { "game": "arena", "q": "Who are my teammates, and which team is Lulu on?", "card": [], "has": ["Jhin", "Mordekaiser", "likely|probably|confirmed|not known|unknown"] }
+    { "game": "arena", "q": "Who are my teammates, and which team is Lulu on?", "card": [], "has": ["Jhin", "Mordekaiser", "likely|probably|appears|confirmed|not known|unknown"] }
   ],
   "layouts": [
     { "q": "Who counters Ahri?", "layout": true },

@@ -29,7 +29,7 @@ const file = JSON.parse(fs.readFileSync('test/questions.json', 'utf8')) as Recor
 const all = Object.values(file).filter(Array.isArray).flat() as Question[]
 const picked = process.env.ASK ? process.env.ASK.split('|').map((q) => ({ q })) : process.env.PICK ? process.env.PICK.split(',').map((n) => all[Number(n)]!) : all
 const WORKERS = Math.min(4, picked.length)
-const UNSURE = /not (sure|confirmed|certain|known|available|exposed|visible)|unconfirmed|can.t (see|find|confirm|tell|know)|cannot|don.t (know|have)|no (way|data)|isn.t|unknown|hidden|doesn.t/i
+const UNSURE = /but not whether|not (sure|confirmed|certain|known|available|exposed|visible)|unconfirmed|can.t (see|find|confirm|tell|know)|cannot|don.t (know|have)|no (way|data)|isn.t|unknown|hidden|doesn.t/i
 
 const closers: (() => void)[] = []
 const workers: ((q: Question) => Promise<string>)[] = []
