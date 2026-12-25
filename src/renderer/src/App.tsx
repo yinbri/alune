@@ -112,9 +112,16 @@ export function App() {
     return () => removeEventListener('keydown', key)
   }, [fresh, busy, aside, showAsk, setView])
 
+  // The minimized sidebar opens over the page while the pointer rests on it. The short wait keeps a pointer that is only passing from opening it.
+  const [peek, setPeek] = useState(false)
+  const peeking = useRef(0)
+  const rest = () => { clearTimeout(peeking.current); peeking.current = window.setTimeout(() => setPeek(true), 120) }
+  const leave = () => { clearTimeout(peeking.current); setPeek(false) }
+  useEffect(() => () => clearTimeout(peeking.current), [])
+
   const docked = asking && aside
   return (
-    <div className={`app ${docked ? 'docked' : ''} ${side ? '' : 'mini-side'}`}>
+    <div className={`app ${docked ? 'docked' : ''} ${side ? '' : `mini-side ${peek ? 'peek' : ''}`}`}>
       <header className="bar">
         <button onClick={toggleSide} aria-label={side ? 'Minimize sidebar' : 'Expand sidebar'} aria-expanded={side} title={`${side ? 'Minimize' : 'Expand'} sidebar (Ctrl+B)`}><Icon name="sidebar" /></button>
         <button onClick={() => step(-1)} disabled={!reach(-1)} aria-label="Back" title="Back (Alt+Left)"><Icon name="back" /></button>
@@ -122,7 +129,7 @@ export function App() {
         <span className="bar-title">{view.tab === 'chat' && s.list.find((c) => c.id === s.id)?.title}</span>
         {aside && <button onClick={() => showAsk(!asking)} aria-label={asking ? 'Minimize the AI chat' : 'Expand the AI chat'} aria-expanded={asking} title={asking ? 'Minimize the AI chat' : 'Expand the AI chat (Ctrl+K)'}><Icon name="panel" /></button>}
       </header>
-      <nav aria-label="Main">
+      <nav aria-label="Main" onPointerEnter={(e) => { if (!side && e.pointerType === 'mouse') rest() }} onPointerLeave={leave}>
         <div className="brand"><MascotButton size={28} /><span>Alune</span></div>
         {NAV.map((t, i) => (
           <button key={t} className={`tab ${t === view.tab ? 'on' : ''}`} aria-current={t === view.tab ? 'page' : undefined} title={`${LABEL[t]} (Ctrl+${i + 1})`} onClick={() => setView({ tab: t })}>

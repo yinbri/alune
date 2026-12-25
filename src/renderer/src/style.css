@@ -68,7 +68,7 @@ button.primary, .send { background: var(--text); border-color: var(--text); colo
 
 /* Layout */
 .app { --rail: 208px; --panel: 392px; display: grid; grid-template: 34px minmax(0, 1fr) / var(--rail) minmax(0, 1fr); height: 100vh; }
-.app.mini-side { --rail: 60px; }
+.app.mini-side { --rail: 64px; }
 .app.docked { grid-template-columns: var(--rail) minmax(0, 1fr) var(--panel); }
 /* Drags the window. Windows draws its own buttons over the right end. */
 .bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 2px; padding: 0 calc(100vw - env(titlebar-area-width, calc(100vw - 138px)) + 6px) 0 10px; user-select: none; -webkit-app-region: drag; }
@@ -92,8 +92,12 @@ nav button, .chats button { justify-content: flex-start; background: none; borde
 .link-fields { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 10px; } .link-fields label, .link-fields .field { display: grid; gap: 6px; } .link-fields input, .link-fields .menu { width: 100%; max-width: none; min-height: 40px; }
 .dialog-end { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .legal-small { display: none; } .mini-side .legal-small { display: block; } .mini-side .recents { display: flex; }
-.mini-side :is(.chats header, .chats ul, .tab span, .theme span, .switch, .account .two, .brand span, .legal) { display: none; }
-.mini-side .account { padding: 4px; justify-content: center; } .mini-side .brand { padding-inline: 6px; } .mini-side .tab { position: relative; } .mini-side .tab .dot { position: absolute; top: 6px; right: 6px; }
+.mini-side:not(.peek) :is(.chats header, .chats ul, .tab span, .theme span, .switch, .account .two, .brand span, .legal) { display: none; }
+.mini-side:not(.peek) .account { padding: 4px; justify-content: center; } .mini-side .brand { padding-inline: 6px; } .mini-side .tab { position: relative; } .mini-side:not(.peek) .tab .dot { position: absolute; top: 6px; right: 6px; }
+/* Minimized: bigger, rounder icon buttons. Resting the pointer on the rail opens it over the page without moving the page. */
+.mini-side nav { width: 64px; padding-inline: 10px; gap: 4px; background: var(--side); z-index: 3; white-space: nowrap; }
+.mini-side nav :is(.tab, .theme) { min-height: 44px; padding-inline: 11px; gap: 14px; border-radius: 14px; } .mini-side nav :is(.tab, .theme) > svg { flex: none; width: 22px; height: 22px; }
+.mini-side.peek nav { width: 224px; border-right: 1px solid var(--line); box-shadow: 12px 0 32px -12px rgb(0 0 0 / .4); }
 .theme { margin-top: auto; font-size: .875rem; color: var(--muted); } .theme + .theme { margin-top: 0; }
 .legal { padding: 6px 12px 0; color: var(--muted); font-size: .75rem; line-height: 1.4; }
 
@@ -379,7 +383,7 @@ del { color: var(--muted); } ins { text-decoration: none; font-weight: 500; }
 .move-library .move-list button[aria-pressed=true]:not(:disabled) { background: var(--text); color: var(--on-text); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .app { transition: grid-template-columns 200ms var(--ease); }
+  .app { transition: grid-template-columns 200ms var(--ease); } .mini-side nav { transition: width 180ms var(--ease), box-shadow 180ms ease; }
   .live.user, .live .card, .panel { animation: rise 300ms var(--ease) both; }
   .word { animation: fade 450ms ease-out both; }
   .live .fill { animation: grow 500ms 120ms var(--ease) both; }
