@@ -61,6 +61,12 @@
     { "game": "ahead", "q": "How much armor do I have, and what summoner spells does Zed have?", "has": ["6[12]", "Ignite"] },
     { "game": "even", "q": "Is Zed's Flash up right now?", "card": [], "unsure": true }
   ],
+  "arena": [
+    { "game": "arena", "q": "I'm offered typhon, jeweled gauntlet and dual wield. Which one?", "card": ["options"], "tools": ["get_augments"], "has": ["Typhoon|Jeweled Gauntlet|Dual Wield"], "not": ["win rate of"] },
+    { "game": "arena", "q": "What should I buy next?", "card": ["items", "options"], "not": ["recall", "minion"] },
+    { "game": "arena", "q": "What's the win rate of Jeweled Gauntlet in Arena?", "card": [], "not": ["\\d+(\\.\\d+)?% (win|of games)"] },
+    { "game": "arena", "q": "Who are my teammates, and which team is Lulu on?", "card": [], "has": ["Jhin", "Mordekaiser", "likely|probably|confirmed|not known|unknown"] }
+  ],
   "layouts": [
     { "q": "Who counters Ahri?", "layout": true },
     { "q": "Is Kayle better in long games?", "layout": true },

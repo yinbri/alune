@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { type ChampSelect, type GameState, type Profile, type Tab, TABS, type View } from '../../shared/types'
+import { type Arena, type ChampSelect, type GameState, type Profile, type Tab, TABS, type View } from '../../shared/types'
 import { AccountButton, AccountDialog } from './Account'
 import { Chat, ChatList, HomeAsk, useSession } from './Chat'
 import { forget, here, type Place, type Trail, visit } from './history'
@@ -40,6 +40,7 @@ export function App() {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [game, setGame] = useState<GameState | null>(null)
   const [draft, setDraft] = useState<ChampSelect | null>(null)
+  const [arena, setArena] = useState<Arena | null>(null)
   const [rulesPatch, setRulesPatch] = useState('')
   const s = useSession(view)
   const page = useRef<HTMLElement>(null)
@@ -49,14 +50,15 @@ export function App() {
   // Home and an open chat have their own question box.
   const aside = view.tab !== 'chat' && view.tab !== 'home'
   const openChat = (chat: string) => setView({ tab: 'chat', chat })
-  const playing = game ? 'game' : draft ? 'draft' : null
+  const playing = game ? (game.arena ? 'arena' : 'game') : draft ? 'draft' : null
 
   useEffect(() => {
     void api.profile().then(setProfile)
     void api.game().then(setGame)
     void api.champSelect().then(setDraft)
+    void api.arena().then(setArena)
     void api.rulesStatus().then((r) => setRulesPatch(r.rules))
-    const off = [api.onProfile(setProfile), api.onGame(setGame), api.onChampSelect(setDraft)]
+    const off = [api.onProfile(setProfile), api.onGame(setGame), api.onChampSelect(setDraft), api.onArena(setArena)]
     return () => off.forEach((f) => f())
   }, [])
   // Champ select and games bring up their page, unless you're in the middle of typing.
@@ -134,7 +136,7 @@ export function App() {
         <AccountButton profile={profile} onOpen={() => setAccount(true)} />
       </nav>
       <main ref={page} className={view.tab === 'chat' ? 'chat-tab' : ''}>
-        {view.tab === 'home' && <Home ask={<HomeAsk s={s} playing={playing} onOpen={openChat} />} profile={profile} game={game} draft={draft} ready={s.ready && !s.busy} go={go} onLink={() => setAccount(true)} />}
+        {view.tab === 'home' && <Home ask={<HomeAsk s={s} playing={playing} onOpen={openChat} />} profile={profile} game={game} draft={draft} arena={arena} ready={s.ready && !s.busy} go={go} onLink={() => setAccount(true)} />}
         {view.tab === 'live' && <Live game={game} draft={draft} rulesPatch={rulesPatch} busy={s.busy || !s.ready} ask={ask} />}
         {view.tab === 'champions' && <Champions view={view} go={go} ask={ask} profile={profile} />}
         {view.tab === 'tiers' && <Tiers view={view} go={go} profile={profile} />}

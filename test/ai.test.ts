@@ -4,6 +4,7 @@ import path from 'node:path'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { CodexProvider } from '../src/main/ai/codex'
 import { instructions } from '../src/main/ai/instructions'
+import { ArenaData } from '../src/main/data/arena'
 import { DataDragon } from '../src/main/data/ddragon'
 import { Opgg } from '../src/main/data/opgg'
 import { Knowledge, publicPatch } from '../src/main/knowledge'
@@ -16,14 +17,14 @@ import { createTools } from '../src/main/tools/tools'
 import { type Data, evaluate, type Node, parseAnswer } from '../src/shared/answer'
 import { compile } from '../src/shared/jsx'
 import type { Card, GameState } from '../src/shared/types'
-import { game, type Scenario } from './mock-game'
+import { arenaGame, game, type Scenario } from './mock-game'
 
 /** Every formula in an answer, so each can be checked against what was looked up. */
 function formulas(nodes: Node[]): string[] {
   return nodes.flatMap((n) => (typeof n === 'string' ? [...n.matchAll(/\{([^{}\n]+)\}/g)].map((m) => m[1]!) : [...Object.values(n.attrs).flatMap((a) => ('formula' in a ? [a.formula] : [])), ...formulas(n.children)]))
 }
 
-interface Question { layout?: boolean;  q: string; has?: string[]; not?: string[]; unsure?: boolean; card?: string[]; game?: Scenario }
+interface Question { layout?: boolean;  q: string; has?: string[]; not?: string[]; unsure?: boolean; card?: string[]; tools?: string[]; game?: Scenario | 'arena' }
 const file = JSON.parse(fs.readFileSync('test/questions.json', 'utf8')) as Record<string, unknown>
 const all = Object.values(file).filter(Array.isArray).flat() as Question[]
 const picked = process.env.ASK ? process.env.ASK.split('|').map((q) => ({ q })) : process.env.PICK ? process.env.PICK.split(',').map((n) => all[Number(n)]!) : all
@@ -44,8 +45,9 @@ async function worker(n: number) {
   let facts: Data = {}
   // The made-up player from the live-data test.
   const player = fs.existsSync('spike/work/pages.json') ? JSON.parse(fs.readFileSync('spike/work/pages.json', 'utf8')).profile : null
-  const tools = createTools(new Cards(dd, new Opgg(store, dd)), dd, (c) => cards.push(c), () => ({ game: live, rulesPatch: publicPatch(knowledge.rules.patch) }), { text: async () => 'No games yet.', current: async () => player }, (f) => { facts[f.name] = f.data })
-  const server = await startToolServer(tools)
+  const tools = createTools(new Cards(dd, new Opgg(store, dd)), dd, new ArenaData(store, dd), (c) => cards.push(c), () => ({ game: live, rulesPatch: publicPatch(knowledge.rules.patch) }), { text: async () => 'No games yet.', current: async () => player }, (f) => { facts[f.name] = f.data })
+  let ran: string[] = []
+  const server = await startToolServer(tools.map((t) => ({ ...t, run: (args) => { ran.push(t.name); return t.run(args) } })))
   const patch = publicPatch(await dd.patch())
   const ai = new CodexProvider({ workspace: path.join(dir, 'workspace'), tools: server, toolStatus: () => undefined, instructions: () => instructions(knowledge.text(), patch), onStatus: () => {}, choice: { load: () => (process.env.MODEL ? JSON.parse(process.env.MODEL) : null), save: () => {} } })
   await ai.start()
@@ -53,8 +55,9 @@ async function worker(n: number) {
   const gold = new Map((await dd.items()).map((i) => [i.id, i.gold]))
   closers.push(() => { ai.stop(); server.close(); store.close() })
   workers.push(async (q) => {
-    live = q.game ? digest(snapshotSchema.parse(game(q.game)), gold, knowledge.rules) : null
+    live = q.game ? digest(snapshotSchema.parse(q.game === 'arena' ? arenaGame() : game(q.game)), gold, knowledge.rules) : null
     cards = []
+    ran = []
     facts = {}
     let text = ''
     let error: string | undefined
@@ -82,6 +85,7 @@ async function worker(n: number) {
       ...(q.has ?? []).filter((h) => !new RegExp(h, 'i').test(text)).map((h) => `missing ${h}`),
       ...(q.not ?? []).filter((h) => new RegExp(h, 'i').test(text)).map((h) => `should not say ${h}`),
       q.unsure && !UNSURE.test(text) && 'should admit it is unsure',
+      ...(q.tools ?? []).filter((t) => !ran.includes(t)).map((t) => `never used ${t}`),
       q.card?.length && !types.some((t) => q.card!.includes(t)) && `wanted ${q.card.join(' or ')} card, got ${types.join() || 'none'}`,
     ].filter(Boolean)
     return `${bad.length ? `FAIL (${bad.join('; ')})` : 'ok'} | ${q.q} | cards: ${types.join() || '-'} | first ${(first / 1000).toFixed(1)}s, done ${((Date.now() - start) / 1000).toFixed(1)}s | ${text.replace(/\s+/g, ' ').slice(0, 420)}`

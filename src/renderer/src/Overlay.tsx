@@ -1,5 +1,5 @@
 import { type CSSProperties, useEffect, useRef, useState } from 'react'
-import type { AiStatus, GameState, Icon as Picture, Objective, OverlayState, PlayerState } from '../../shared/types'
+import { type AiStatus, type GameState, type Icon as Picture, LIVE_QUESTIONS, type Objective, type OverlayState, type PlayerState } from '../../shared/types'
 import { Parts } from './Answer'
 import baron from './assets/riot/baron.png'
 import dragon from './assets/riot/dragon.png'
@@ -27,8 +27,7 @@ const SOON = 60
 /** The live game calls dragons by element, so Infernal is "Fire". */
 const DRAGONS: Record<string, [string, string]> = { Fire: ['Infernal', infernal], Water: ['Ocean', ocean], Earth: ['Mountain', mountain], Air: ['Cloud', cloud], Hextech: ['Hextech', hextech], Chemtech: ['Chemtech', chemtech], Elder: ['Elder', elder] }
 const OBJECTIVES: Record<string, string> = { Dragon: dragon, 'Elder Dragon': elder, Voidgrubs: grub, 'Rift Herald': herald, Baron: baron }
-const ICONS: IconName[] = ['coin', 'bag', 'swords', 'flag']
-const QUICK = ['Worth', 'Buy', 'Fight', 'Plan']
+const ICONS: Record<'rift' | 'arena', IconName[]> = { rift: ['coin', 'bag', 'swords', 'flag'], arena: ['layers', 'bag', 'flag', 'swords'] }
 
 /** Tells the app where the buttons are, so every other click reaches the game. An answer too long to fit counts too, so it can be scrolled. */
 function useButtons(hud: React.RefObject<HTMLDivElement | null>) {
@@ -106,6 +105,7 @@ export function Overlay() {
   if (!game) return null
   const { you, yours, enemy, time } = game
   const picture = (p: { champion: string }) => pictures[p.champion.toLowerCase()]
+  const mode = game.arena ? 'arena' : 'rift'
   const lead = yours.itemGold - enemy.itemGold
   const key = (label: string) => state.hotkeys.find((h) => h.label === label)?.keys
   const drag = { onPointerDown: (e: React.PointerEvent) => { if (e.button || (e.target as Element).closest('button')) return; e.currentTarget.setPointerCapture(e.pointerId); void api.overlayAct('grab') }, onLostPointerCapture: () => void api.overlayAct('drop') }
@@ -117,7 +117,7 @@ export function Overlay() {
   if (state.mini) return (
     <div className="hud mini" ref={hud}>
       <header className="hud-bar" data-press {...drag} title="Drag to move">
-        {face}<b className="time">{clock(time)}</b>{goldLead}
+        {face}<b className="time">{clock(time)}</b>{game.arena ? <span className="kda">{you.kills}/{you.deaths}/{you.assists}</span> : goldLead}
         {next && <span className={`mini-next ${next.up ? 'up' : ''}`}><img src={OBJECTIVES[next.name] ?? dragon} alt={next.name} width={22} height={22} />{next.up ? 'Up' : clock(next.at - time)}</span>}
         {status !== null && <i className="busy" role="status" aria-label="Answering" />}
         <button onClick={() => void api.overlayAct('mini')} aria-label="Expand" title="Expand"><Icon name="expand" /></button>
@@ -136,7 +136,13 @@ export function Overlay() {
         <button onClick={() => void api.overlayAct('mini')} aria-label="Minimize" title="Minimize"><Icon name="minus" /></button>
         <button onClick={() => void api.overlayAct('hide')} aria-label="Hide" title={key('Hide') ? `Hide. ${key('Hide')} brings it back` : 'Hide'} disabled={!key('Hide')}><Icon name="close" /></button>
       </header>
-      <section className="board">
+      {game.arena ? (
+        <section className="board lobby">
+          <div><small>Your team</small><span className="ours">{yours.players.map((p, i) => <Face key={i} p={p} icon={picture(p)} />)}</span></div>
+          {game.arena.teams.map((t, n) => <div key={n}><small>Team {n + 1}</small><span className="foes">{t.map((p, i) => <Face key={i} p={p} icon={picture(p)} />)}</span></div>)}
+          {game.arena.unplaced.length > 0 && <div className="wide"><small>Team not known yet</small><span className="unplaced">{game.arena.unplaced.map((p, i) => <Face key={i} p={p} icon={picture(p)} />)}</span></div>}
+        </section>
+      ) : <section className="board">
         <div className="score">
           <span className="kills ours">{yours.kills}</span>
           <span className="score-mid">{goldLead}</span>
@@ -148,10 +154,10 @@ export function Overlay() {
           <div className="got"><span><i className="towers"><img src={tower} alt="Turrets taken" width={18} height={18} />{yours.turrets}</i><Taken list={yours.dragons} /></span><span><Taken list={enemy.dragons} /><i className="towers">{enemy.turrets}<img src={tower} alt="Turrets taken" width={18} height={18} /></i></span></div>
         )}
         {game.objectives.length > 0 && <div className="nexts">{game.objectives.slice(0, 3).map((o) => <Next key={o.name} o={o} now={time} />)}</div>}
-      </section>
+      </section>}
       {open && (
         <section className="hud-chat" ref={follow} data-press={chat === 'kept' ? '' : undefined} onWheel={() => setReadAt(Date.now())} onPointerDown={() => setReadAt(Date.now())}>
-          {!messages.length && status === null && <p className="muted">Ask about this game.</p>}
+          {!messages.length && status === null && <p className="muted">{game.arena ? 'Type the augments you’re offered to compare them.' : 'Ask about this game.'}</p>}
           {messages.map((m, i) => (
             <div key={`${state.conversationId}-${i}`} className={`msg ${m.role} ${status !== null && i >= messages.length - 2 ? 'live' : ''}`}>
               <Parts m={m} before={messages.slice(0, i)} live={status !== null && m.role === 'assistant' && i === messages.length - 1} />
@@ -162,7 +168,7 @@ export function Overlay() {
         </section>
       )}
       <section className="hud-ask" data-press>
-        <div className="quick">{QUICK.map((q, i) => <button key={q} disabled={status !== null || ai.state !== 'ready'} onClick={() => void api.overlayAsk(i)} title={key(q)}><Icon name={ICONS[i]!} />{q}{key(q) && <kbd>{i + 1}</kbd>}</button>)}</div>
+        <div className="quick">{LIVE_QUESTIONS[mode].map(([q], i) => <button key={q} disabled={status !== null || ai.state !== 'ready'} onClick={() => void api.overlayAsk(i)} title={key(q)}><Icon name={ICONS[mode][i]!} />{q}{key(q) && <kbd>{i + 1}</kbd>}</button>)}</div>
         {ai.state !== 'ready' ? <p className="error">{ai.state === 'signed-out' ? 'Codex isn’t logged in. Run codex login in a terminal.' : (ai.detail ?? 'Starting Codex…')}</p>
           : state.typing ? (
             <form onSubmit={(e) => {
@@ -172,10 +178,10 @@ export function Overlay() {
               setDraft('')
               void api.overlayAct('done')
             }}>
-              <input ref={input} value={draft} placeholder="Enter to ask, Esc to go back" aria-label="Your question" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') void api.overlayAct('done') }} />
+              <input ref={input} value={draft} placeholder={game.arena ? 'Augments on offer, or a question' : 'Enter to ask, Esc to go back'} aria-label="Your question" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') void api.overlayAct('done') }} />
               <button className="send" aria-label="Ask" disabled={!draft.trim() || status !== null}><Icon name="up" /></button>
             </form>
-          ) : <button className="ask-bar" onClick={() => void api.overlayAct('type')}><span>Ask anything</span>{key('Type') && <kbd>{key('Type')!.replaceAll('+', ' ')}</kbd>}</button>}
+          ) : <button className="ask-bar" onClick={() => void api.overlayAct('type')}><span>{game.arena ? 'Type augments or ask' : 'Ask anything'}</span>{key('Type') && <kbd>{key('Type')!.replaceAll('+', ' ')}</kbd>}</button>}
       </section>
     </div>
   )

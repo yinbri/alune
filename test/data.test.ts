@@ -45,11 +45,11 @@ test('cache serves stale data when a refresh fails', async () => {
 
 test('tool server needs the token and reports bad input', async () => {
   const shown: unknown[] = []
-  const server = await startToolServer(createTools({} as any, {} as any, (c) => shown.push(c), () => ({ game: null, rulesPatch: '16.24' }), { text: async () => '{}', current: async () => null }, () => {}))
+  const server = await startToolServer(createTools({} as any, {} as any, {} as any, (c) => shown.push(c), () => ({ game: null, rulesPatch: '16.24' }), { text: async () => '{}', current: async () => null }, () => {}))
   const post = (method: string, params: object, token = server.token) =>
     fetch(server.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })
   expect((await post('tools/list', {}, 'wrong')).status).toBe(401)
-  expect(((await (await post('tools/list', {})).json()) as any).result.tools).toHaveLength(13)
+  expect(((await (await post('tools/list', {})).json()) as any).result.tools).toHaveLength(15)
   const bad = (await (await post('tools/call', { name: 'show_matchup', arguments: { champion: 'Ahri', opponent: 'Zed', role: 'river' } })).json()) as any
   expect(bad.result.isError).toBe(true)
   const option = { name: 'a', when: 'b', upside: 'c', downside: 'd' }

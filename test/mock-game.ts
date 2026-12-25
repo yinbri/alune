@@ -41,6 +41,30 @@ export function game(kind: Scenario) {
   }
 }
 
+const LOBBY = ['Katarina', 'Talon', 'Akali', 'Illaoi', 'Blitzcrank', 'Draven', 'Aatrox', 'Rell', 'Singed', 'Illaoi', 'Master Yi', 'Braum', 'Ezreal', 'Swain', 'Jhin', 'Mordekaiser', 'Caitlyn', 'Lulu']
+/**
+ * An Arena game, laid out like a real one: 18 players all on one side, two of them on the same champion.
+ * "Player0" is you, on Katarina, with Jhin and Mordekaiser. Nobody has shared a kill with Lulu yet.
+ */
+export function arenaGame() {
+  const kills = [kill(101, 'Player1', 'Player3', ['Player2', 'Player16']), kill(105, 'Player4', 'Player16', ['Player3', 'Player8']), kill(106, 'Player7', 'Player17', ['Player5', 'Player6']), kill(109, 'Player0', 'Player11', ['Player14', 'Player15']),
+    kill(118, 'Player10', 'Player5', ['Player9']), { ...kill(132, '', 'Player16'), KillerName: 'RingOfFire' }, kill(266, 'Player13', 'Player9', ['Player11', 'Player12'])]
+  const item = (itemID: number, displayName: string, price: number) => ({ itemID, displayName, count: 1, price, slot: 0 })
+  const base = game('early')
+  return {
+    ...base,
+    activePlayer: { ...base.activePlayer, fullRunes: {}, currentGold: 750, level: 11 },
+    allPlayers: LOBBY.map((championName, i) => ({
+      championName, position: 'NONE', team: 'ORDER', level: i ? 9 : 11, isDead: false, respawnTimer: 0, riotId: `Player${i}#NA1`, riotIdGameName: `Player${i}`, summonerName: `Player${i}#NA1`, runes: null,
+      scores: { kills: kills.filter((k) => k.KillerName === `Player${i}`).length, deaths: kills.filter((k) => k.VictimName === `Player${i}`).length, assists: kills.filter((k) => k.Assisters.includes(`Player${i}`)).length, creepScore: 0, wardScore: 0 },
+      summonerSpells: { summonerSpellOne: { displayName: i === 13 ? 'Vanish' : 'Flee' }, summonerSpellTwo: { displayName: 'Flash <i>(on cooldown)</i>' } },
+      items: [item(223020, "Sorcerer's Shoes", 500), item(446671, 'Galeforce', 2750), item(3348, 'Arcane Sweeper', 0)],
+    })),
+    events: { Events: kills.map((e, EventID) => ({ EventID, ...e })) },
+    gameData: { gameMode: 'CHERRY', gameTime: 420, mapName: 'Map30', mapNumber: 30, mapTerrain: 'Default' },
+  }
+}
+
 export function serveGame(kind: () => Scenario, port = 0): Promise<{ url: string; close(): void }> {
   const server = http.createServer((_q, r) => r.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(game(kind()))))
   return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve({ url: `http://127.0.0.1:${(server.address() as { port: number }).port}/liveclientdata/allgamedata`, close: () => server.close() })))

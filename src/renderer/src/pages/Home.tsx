@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { tagsFor } from '../../../shared/tags'
-import type { ChampSelect, GameState, Profile, View } from '../../../shared/types'
+import type { Arena, ChampSelect, GameState, Profile, View } from '../../../shared/types'
 import { clock, count, Crest, Img, Kda, pct, WinBar } from '../cards/CardView'
 import { rankName } from '../Account'
 import { LEGAL } from '../legal'
@@ -24,7 +24,7 @@ function Strongest({ go }: { go(v: View): void }) {
   )
 }
 
-export function Home({ ask, profile: p, game, draft, ready, go, onLink }: { ask: ReactNode; profile: Profile | null; game: GameState | null; draft: ChampSelect | null; ready: boolean; go(v: View): void; onLink(): void }) {
+export function Home({ ask, profile: p, game, draft, arena, ready, go, onLink }: { ask: ReactNode; profile: Profile | null; game: GameState | null; draft: ChampSelect | null; arena: Arena | null; ready: boolean; go(v: View): void; onLink(): void }) {
   const counted = p?.games.filter((g) => g.result !== 'remake').slice(0, 20) ?? []
   const wins = counted.filter((g) => g.result === 'win').length
   const sum = counted.reduce((a, g) => ({ kills: a.kills + g.kills, deaths: a.deaths + g.deaths, assists: a.assists + g.assists, cs: a.cs + g.cs, time: a.time + g.duration }), { kills: 0, deaths: 0, assists: 0, cs: 0, time: 0 })
@@ -39,6 +39,7 @@ export function Home({ ask, profile: p, game, draft, ready, go, onLink }: { ask:
       {(game || draft) && (
         <button className="banner" onClick={() => go({ tab: 'live' })}><i className="dot" /><b>{game ? `In game as ${game.you.champion}` : 'In champ select'}</b><span className="muted">{game ? clock(game.time) : (draft?.you?.name ?? 'No pick yet')}</span><span className="banner-go">Open live game</span></button>
       )}
+      {arena && <p className={`arena ${arena.open ? 'open' : ''}`}><i className="dot" />{arena.open ? <span><b>{arena.names.join(' and ')}</b> {arena.names.length > 1 ? 'are' : 'is'} open to queue</span> : 'Arena is closed right now'}</p>}
       {!p && <Empty title="Link your Riot account" action={<button className="primary" onClick={onLink}>Link account</button>}>See your rank, champions and recent games here. You only need your Riot ID.</Empty>}
       {p && (
         <div className="stats">
