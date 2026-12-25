@@ -3,6 +3,6 @@ import { defineConfig } from 'electron-vite'
 
 export default defineConfig({
   main: {},
-  preload: { build: { rollupOptions: { output: { format: 'cjs', entryFileNames: 'index.cjs' } } } },
+  preload: { build: { rollupOptions: { input: { index: 'src/preload/index.ts', painter: 'src/painter/index.ts' }, output: { format: 'cjs', entryFileNames: '[name].cjs' } } } },
   renderer: { plugins: [react()] },
 })
