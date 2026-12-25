@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { PlayerProfile, trimGame } from '../src/main/league/profile'
+import { PlayerProfile, trimGame, trimTimeline } from '../src/main/league/profile'
 import { Store } from '../src/main/store'
 import { rolesOf } from '../src/main/tools/cards'
 import { rawGame } from './mock-client'
@@ -48,6 +48,37 @@ test('shows your team first and never keeps or shares other names', async () => 
   const said = JSON.stringify(trimGame(rawGame(1), 'me', 'x')) + (await p.text()) + (await p.gameText(1))
   expect(said).not.toMatch(/Stranger|Tester|puuid/)
   expect(await p.detail(404)).toBeNull()
+})
+
+/** You are player 1. Player 7 shares your lane, player 6 is their jungler. */
+const timeline = () => ({ frames: [0, 1, 2, 3].map((m) => ({
+  timestamp: m * 60_000,
+  participantFrames: Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 1, { participantId: i + 1, totalGold: 500 + m * 100 * (i + 1), minionsKilled: i === 5 ? 0 : m * 6, jungleMinionsKilled: i === 5 ? m * 8 : 0, level: m + 1, position: { x: [0, 5, 6].includes(i) ? 100 : 9000 + i * 500, y: 100 } }])),
+  events: m === 2 ? [{ type: 'CHAMPION_KILL', killerId: 1, victimId: 7, assistingParticipantIds: [2] }, { type: 'CHAMPION_KILL', killerId: 0, victimId: 1 }, { type: 'BUILDING_KILL', killerId: 1, victimId: 0 }] : m === 3 ? [{ type: 'CHAMPION_KILL', killerId: 2, victimId: 7, assistingParticipantIds: null }] : [],
+})) })
+
+test('turns a timeline into running totals and finds your lane opponent', () => {
+  const t = trimTimeline(timeline(), trimGame(rawGame(1), 'me', 'x').players)
+  expect(t.minutes).toEqual([0, 1, 2, 3])
+  expect(t.rival).toBe(6)
+  expect(t.players[0]).toEqual({ gold: [500, 600, 700, 800], cs: [0, 6, 12, 18], level: [1, 2, 3, 4], takedowns: [0, 0, 1, 1], deaths: [0, 0, 1, 1], share: [0, 0, 1, 0.5] })
+  expect(t.players[6]!.deaths).toEqual([0, 0, 1, 2])
+})
+
+test('reads a timeline once and keeps it after the client closes', async () => {
+  let open = true
+  const reads: string[] = []
+  const base = client({ value: [{ gameId: 1, gameType: 'MATCHED_GAME' }] })
+  const p = new PlayerProfile(new Store(':memory:'), dd, () => {}, async (u) => { reads.push(u); if (!open) throw new Error('closed'); return u.includes('timeline') ? timeline() : base(u) })
+  await p.sync()
+  expect(reads.some((r) => r.includes('timeline'))).toBe(false)
+  open = false
+  expect(await p.timeline(1)).toBeNull()
+  open = true
+  expect((await p.timeline(1))!.players).toHaveLength(10)
+  open = false
+  expect((await p.timeline(1))!.players).toHaveLength(10)
+  expect(await p.timeline(404)).toBeNull()
 })
 
 test('remakes count for neither side', async () => {

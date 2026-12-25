@@ -115,6 +115,13 @@ export interface GameRow {
 }
 export type PlayerRow = Pick<GameRow, 'champion' | 'level' | 'kills' | 'deaths' | 'assists' | 'cs' | 'gold' | 'damage' | 'vision' | 'items'> & { you: boolean }
 export interface GameDetail { id: number; teams: { yours: boolean; won: boolean; kills: number; gold: number; dragons: number; barons: number; turrets: number; players: PlayerRow[] }[] }
+/** One finished game minute by minute. Players are in the same order as the game's teams, yours first. */
+export interface GameTimeline {
+  minutes: number[]
+  players: { gold: number[]; cs: number[]; level: number[]; takedowns: number[]; deaths: number[]; share: number[] }[]
+  /** Who you were up against, worked out from where everyone stood early on. */
+  rival: number
+}
 export interface PlayedChampion extends Icon { games: number; wins: number; kills: number; deaths: number; assists: number; csPerMinute: number }
 export interface Profile {
   name: string; tag: string; icon: string; level: number; ranks: Rank[]
@@ -182,6 +189,8 @@ export interface CompanionApi {
   unlinkAccount(): Promise<void>
   refreshAccount(): Promise<void>
   gameDetail(id: number): Promise<GameDetail | null>
+  /** Null when it was never saved and the League client is closed. */
+  gameTimeline(id: number): Promise<GameTimeline | null>
   champions(): Promise<ChampionRow[]>
   championPage(champion: string, role?: Role, rank?: RankGroup): Promise<ChampionPage>
   /** The champions this one struggles against most, with its win rate into them. */

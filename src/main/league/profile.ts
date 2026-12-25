@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { REGIONS, type Region } from '../../shared/types'
-import type { GameDetail, GameRow, Icon, PlayedChampion, PlayerRow, Profile } from '../../shared/types'
+import type { GameDetail, GameRow, GameTimeline, Icon, PlayedChampion, PlayerRow, Profile } from '../../shared/types'
 import type { Champion, DataDragon, Item } from '../data/ddragon'
 import { fetchOpgg } from '../data/opgg'
 import type { Store } from '../store'
@@ -74,6 +74,56 @@ export function trimGame(raw: unknown, puuid: string, queue: string): SavedGame 
     })),
     teams: g.teams.map((t) => ({ team: t.teamId, dragons: t.dragonKills, barons: t.baronKills, turrets: t.towerKills })),
   }
+}
+
+// Minutes come from the client only. Damage, items and skills aren't in there.
+const rawTimeline = z.object({ frames: z.array(z.object({
+  timestamp: z.number(),
+  participantFrames: z.record(z.string(), z.object({ participantId: z.number(), totalGold: n, minionsKilled: n, jungleMinionsKilled: n, level: n, position: z.object({ x: n, y: n }).nullish() })),
+  events: z.array(z.object({ type: z.string(), killerId: n, victimId: n, assistingParticipantIds: z.array(z.number()).nullish() })).default([]),
+})).min(2) })
+
+/** Turns a client timeline into running totals. The client numbers players from 1, in the order games are saved. */
+export function trimTimeline(raw: unknown, players: SavedGame['players']): GameTimeline {
+  const { frames } = rawTimeline.parse(raw)
+  const mine = players.find((p) => p.you)?.team
+  const order = players.map((_, i) => i).sort((a, b) => Number(players[b]!.team === mine) - Number(players[a]!.team === mine) || players[a]!.team - players[b]!.team || a - b)
+  const at = (f: (typeof frames)[number], i: number) => Object.values(f.participantFrames).find((p) => p.participantId === i + 1)
+  const runs = players.map(() => ({ gold: [] as number[], cs: [] as number[], level: [] as number[], takedowns: [] as number[], deaths: [] as number[], share: [] as number[] }))
+  const took = players.map(() => 0), died = players.map(() => 0)
+  const kills = new Map<number, number>()
+  for (const f of frames) {
+    for (const e of f.events) {
+      if (e.type !== 'CHAMPION_KILL') continue
+      if (players[e.victimId - 1]) died[e.victimId - 1]!++
+      const killer = players[e.killerId - 1]
+      // Deaths to turrets and monsters have no killer, and count as nobody's kill.
+      if (!killer) continue
+      kills.set(killer.team, (kills.get(killer.team) ?? 0) + 1)
+      for (const id of new Set([e.killerId, ...(e.assistingParticipantIds ?? [])])) if (players[id - 1]) took[id - 1]!++
+    }
+    players.forEach((p, i) => {
+      const x = at(f, i), r = runs[i]!, all = kills.get(p.team) ?? 0
+      r.gold.push(x?.totalGold ?? r.gold.at(-1) ?? 0)
+      r.cs.push(x ? x.minionsKilled + x.jungleMinionsKilled : (r.cs.at(-1) ?? 0))
+      r.level.push(x?.level ?? r.level.at(-1) ?? 1)
+      r.takedowns.push(took[i]!)
+      r.deaths.push(died[i]!)
+      r.share.push(all ? took[i]! / all : 0)
+    })
+  }
+  // Laners stand near each other early on, and junglers are the ones killing camps.
+  const early = frames.slice(2, 11)
+  const last = early.at(-1) ?? frames.at(-1)!
+  const jungles = (i: number) => { const x = at(last, i); return !!x && x.jungleMinionsKilled > x.minionsKilled }
+  const me = players.findIndex((p) => p.you)
+  const gap = (i: number) => {
+    const far = early.reduce((s, f) => { const a = at(f, me)?.position, b = at(f, i)?.position; return s + (a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0) }, 0) / Math.max(1, early.length)
+    return far + Math.abs((at(last, me)?.minionsKilled ?? 0) - (at(last, i)?.minionsKilled ?? 0)) * 50 + (jungles(me) === jungles(i) ? 0 : 1e6)
+  }
+  const foes = order.filter((i) => players[i]!.team !== mine)
+  const rival = me < 0 ? foes[0] : [...foes].sort((a, b) => gap(a) - gap(b))[0]
+  return { minutes: frames.map((f) => Math.round(f.timestamp / 6000) / 10), players: order.map((i) => runs[i]!), rival: Math.max(0, order.indexOf(rival ?? -1)) }
 }
 
 /** Totals per champion. Remakes don't count. */
@@ -297,6 +347,21 @@ export class PlayerProfile {
         }
       })),
     }
+  }
+
+  /** Read from the League client the first time someone asks, then kept. */
+  async timeline(id: number): Promise<GameTimeline | null> {
+    const g = this.saved().find((x) => x.id === id)
+    // Games from OP.GG have negative IDs, which the client doesn't know.
+    if (!g || id <= 0) return null
+    const key = `timeline:${id}`
+    const kept = this.store.saved<GameTimeline>(key)
+    if (kept) return kept
+    const raw = await this.read(`/lol-match-history/v1/game-timelines/${id}`).catch(() => null)
+    if (!raw) return null
+    const line = trimTimeline(raw, g.players)
+    this.store.save(key, line)
+    return line
   }
 
   /** One game in words for the AI. No names, only champions. */

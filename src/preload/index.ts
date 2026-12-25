@@ -21,6 +21,7 @@ const api: CompanionApi = {
   unlinkAccount: () => ipcRenderer.invoke('unlink-account'),
   refreshAccount: () => ipcRenderer.invoke('refresh-account'),
   gameDetail: (id) => ipcRenderer.invoke('game-detail', id),
+  gameTimeline: (id) => ipcRenderer.invoke('game-timeline', id),
   champions: () => ipcRenderer.invoke('champions'),
   championPage: (champion, role, rank) => ipcRenderer.invoke('champion-page', champion, role, rank),
   counterPicks: (champion, role) => ipcRenderer.invoke('counter-picks', champion, role),

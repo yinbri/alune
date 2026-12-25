@@ -122,6 +122,7 @@ void app.whenReady().then(async () => {
   ipcMain.handle('unlink-account', () => profile.unlink())
   ipcMain.handle('refresh-account', () => profile.refresh())
   ipcMain.handle('game-detail', (_e, g) => profile.detail(z.number().int().parse(g)))
+  ipcMain.handle('game-timeline', (_e, g) => profile.timeline(z.number().int().parse(g)))
   ipcMain.handle('champions', () => cards.championList())
   ipcMain.handle('champion-page', (_e, c, r, rank) => cards.championPage(champion.parse(c), role.optional().parse(r), z.enum(RANKS).optional().parse(rank)))
   ipcMain.handle('counter-picks', (_e, c, r) => cards.counterPicks(champion.parse(c), role.parse(r)))
