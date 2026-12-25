@@ -39,7 +39,7 @@ function usePainted() {
   const [art, setArt] = useState<string | null>(null)
   useEffect(() => {
     let here = true
-    void (asked ??= window.companion.riftMap().catch(() => null)).then((a) => { if (here) setArt(a) })
+    void (asked ??= window.companion.riftMap().catch(() => null).then((a) => { if (!a) asked = undefined; return a })).then((a) => { if (here) setArt(a) })
     return () => { here = false }
   }, [])
   return art

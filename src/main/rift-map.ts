@@ -11,10 +11,11 @@ const SIZE = 4096
 /** A detailed picture of Summoner's Rift, made on this PC from the player's own game files. It never leaves the PC. */
 export class RiftMap {
   private ready?: Promise<string | null>
-  constructor(private folder: string, private painter: string) {}
+  constructor(private folder: string, private painter: string, private playing: () => boolean) {}
   /** The picture as a data address, or null when it can't be made, such as without League installed. */
   get(): Promise<string | null> {
-    return this.ready ??= this.find().catch((e: Error) => { console.error('Map picture:', e.message); return null })
+    // Without a picture it tries again next time.
+    return this.ready ??= this.find().catch((e: Error) => { console.error('Map picture:', e.message); return null }).then((p) => { if (!p) this.ready = undefined; return p })
   }
   private async find() {
     const game = await fs.stat(SOURCE).catch(() => null)
@@ -22,6 +23,8 @@ export class RiftMap {
     // A patch can change the map, so each version of the game file gets its own picture.
     const name = `rift-${LOOK}-${game.size}-${Math.round(game.mtimeMs)}.webp`, file = path.join(this.folder, name)
     const saved = await fs.readFile(file).catch(() => null)
+    // Drawing uses the graphics card, so it waits until a game is over.
+    if (!saved && this.playing()) return null
     const picture = saved ?? await this.paint()
     if (!saved) {
       await fs.mkdir(this.folder, { recursive: true })
