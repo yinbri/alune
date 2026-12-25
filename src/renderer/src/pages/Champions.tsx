@@ -131,12 +131,15 @@ function Versus({ c, all, enemy, onEnemy }: { c: ChampionPage; all: ChampionRow[
 
 const SECTIONS = [['top', 'Overview'], ['build', 'Build'], ['matchups', 'Matchups'], ['mates', 'Teammates'], ['trends', 'Trends'], ['options', 'Items and runes'], ['ladder', 'One-tricks'], ['abilities', 'Abilities']] as const
 
+const TAKES_OVER = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
+
 /** Links to the page's sections that stay at the top while it scrolls. The one being read is marked. */
 function Sections({ of }: { of: string }) {
   const bar = useRef<HTMLDivElement>(null)
   const [shown, setShown] = useState('')
   const [here, setHere] = useState('top')
-  // The section just asked for. Tables that load on the way push it down, so the page follows it for a moment.
+  // The section just asked for, until the reader scrolls on their own. It stays marked, since two sections can sit side by side,
+  // and the page follows it for a moment because tables that load on the way push it down.
   const goal = useRef<{ id: string; until: number } | null>(null)
   const jump = (id: string) => (id === 'top' ? bar.current!.closest('main')!.scrollTo({ top: 0, behavior: 'smooth' }) : document.getElementById(`s-${id}`)?.scrollIntoView({ behavior: 'smooth' }))
   useEffect(() => {
@@ -148,21 +151,21 @@ function Sections({ of }: { of: string }) {
       setShown(found.map((s) => s.id).join())
       const end = view.scrollTop + view.clientHeight >= view.scrollHeight - 2 && view.scrollTop > 0
       // Sections side by side start at the same height, so a later one only wins by starting lower.
-      setHere(end ? found.at(-1)?.id ?? 'top' : found.reduce((at, s) => (s.top <= line && s.top > at.top ? s : at), { id: 'top', top: -Infinity }).id)
+      setHere(goal.current ? goal.current.id : end ? found.at(-1)?.id ?? 'top' : found.reduce((at, s) => (s.top <= line && s.top > at.top ? s : at), { id: 'top', top: -Infinity }).id)
     }
     look()
     view.addEventListener('scroll', look, { passive: true })
     const sized = new ResizeObserver(() => { look(); if (goal.current && Date.now() < goal.current.until) jump(goal.current.id) })
     const mine = () => { goal.current = null }
-    for (const e of ['wheel', 'touchstart', 'keydown'] as const) view.addEventListener(e, mine, { passive: true })
+    for (const e of TAKES_OVER) view.addEventListener(e, mine, { passive: true })
     sized.observe(view.firstElementChild!)
-    return () => { view.removeEventListener('scroll', look); for (const e of ['wheel', 'touchstart', 'keydown'] as const) view.removeEventListener(e, mine); sized.disconnect() }
+    return () => { view.removeEventListener('scroll', look); for (const e of TAKES_OVER) view.removeEventListener(e, mine); sized.disconnect() }
   }, [of])
   // Only the bar itself moves here: scrollIntoView would cut short the page's own scroll to a section.
   useEffect(() => { const on = bar.current?.querySelector<HTMLElement>('.on'); if (on) bar.current!.scrollTo({ left: on.offsetLeft - (bar.current!.clientWidth - on.offsetWidth) / 2 }) }, [here, shown])
   return (
     <div className="sections" role="navigation" aria-label="On this page" ref={bar}>
-      {SECTIONS.filter(([id]) => shown.split(',').includes(id)).map(([id, label]) => <button key={id} className={id === here ? 'on' : ''} aria-current={id === here || undefined} onClick={() => { goal.current = { id, until: Date.now() + 4000 }; jump(id) }}>{label}</button>)}
+      {SECTIONS.filter(([id]) => shown.split(',').includes(id)).map(([id, label]) => <button key={id} className={id === here ? 'on' : ''} aria-current={id === here || undefined} onClick={() => { goal.current = { id, until: Date.now() + 4000 }; setHere(id); jump(id) }}>{label}</button>)}
     </div>
   )
 }
