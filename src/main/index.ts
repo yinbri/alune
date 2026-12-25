@@ -10,6 +10,7 @@ import { DataDragon } from './data/ddragon'
 import { Opgg } from './data/opgg'
 import { Knowledge, publicPatch } from './knowledge'
 import { PlayerProfile } from './league/profile'
+import { ArenaWatch } from './league/arena'
 import { ChampSelectHelper, champSelectText } from './league/champ-select'
 import { LeagueClient } from './league/client'
 import { ChatCheck } from './league/chat-check'
@@ -84,6 +85,7 @@ void app.whenReady().then(async () => {
   const draft = new ChampSelectHelper(dd, opgg, cards, (c) => send('champ-select', c))
   const profile = new PlayerProfile(store, dd, (p) => send('profile', p))
   const client = new LeagueClient((p) => draft.update(p))
+  const arena = new ArenaWatch((a) => send('arena', a))
   const chatCheck = new ChatCheck((r) => store.save('chat-check', r))
 
   const tools = createTools(cards, dd, (card) => chat.show(card), () => ({ game: live.current, rulesPatch: publicPatch(knowledge.rules.patch) }), profile, (f) => chat.save(f))
@@ -135,6 +137,7 @@ void app.whenReady().then(async () => {
   ipcMain.handle('remove', (_e, c) => store.remove(id.parse(c)))
   ipcMain.handle('game', () => live.current)
   ipcMain.handle('champ-select', () => draft.current)
+  ipcMain.handle('arena', () => arena.current)
   ipcMain.handle('choose-opponent', (_e, name) => draft.choose(z.string().max(40).parse(name)))
   ipcMain.handle('rules-status', () => ({ rules: publicPatch(knowledge.rules.patch), live: livePatch && publicPatch(livePatch), outdated: !!livePatch && livePatch !== knowledge.rules.patch }))
   ipcMain.handle('propose-rules', () => {
@@ -161,6 +164,7 @@ void app.whenReady().then(async () => {
   void ai.start()
   live.start()
   client.start()
+  arena.start()
   profile.start()
-  app.on('will-quit', () => { live.stop(); client.stop(); chatCheck.playing(false); profile.stop(); overlay.close(); ai.stop(); server.close(); store.close() })
+  app.on('will-quit', () => { live.stop(); client.stop(); arena.stop(); chatCheck.playing(false); profile.stop(); overlay.close(); ai.stop(); server.close(); store.close() })
 }).catch((e) => { console.error(e); app.exit(1) })

@@ -189,6 +189,7 @@ main.chat-tab { overflow: hidden; scrollbar-gutter: auto; }
 .tags { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; } .tags li { padding: 1px 9px; border: 1px solid var(--line-strong); border-radius: 6px; font-size: .8125rem; font-weight: 500; } .tags .good { border-color: var(--win); } .tags .bad { border-color: var(--loss); }
 .recent-items { margin-left: auto; } .recent-items ~ .badge { margin-left: 12px; } .lineup { display: none; gap: 3px; } .lineup > span { display: flex; gap: 3px; } .game .lineup img { border-radius: 5px; }
 .badge.remake, .game.remake .badge { border-color: var(--line); color: var(--muted); }
+.arena { display: flex; align-items: center; gap: 10px; color: var(--muted); } .arena b { color: var(--text); } .arena .dot { margin-inline: 3px; background: var(--muted); box-shadow: none; } .arena.open .dot { background: var(--win); box-shadow: 0 0 0 3px color-mix(in srgb, var(--win) 18%, transparent); }
 .banner { justify-content: flex-start; gap: 12px; padding: 14px 18px; border-radius: 14px; border-color: var(--text); } .banner-go { margin-left: auto; font-weight: 500; }
 .empty { display: grid; gap: 8px; justify-items: center; text-align: center; padding: 56px 24px; border: 1px dashed var(--line-strong); border-radius: 16px; }
 .empty h2 { font-size: 1.1875rem; } .empty p { max-width: 52ch; }

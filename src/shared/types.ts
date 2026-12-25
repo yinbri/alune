@@ -206,6 +206,8 @@ export interface CompanionApi {
   tierList(role: Role): Promise<TierListCard>
   game(): Promise<GameState | null>
   champSelect(): Promise<ChampSelect | null>
+  /** Null while the League client is closed. */
+  arena(): Promise<Arena | null>
   chooseOpponent(champion: string): Promise<void>
   rulesStatus(): Promise<RulesStatus>
   proposeRules(): Promise<RulesUpdate>
@@ -227,6 +229,7 @@ export interface CompanionApi {
   onProfile(cb: (p: Profile | null) => void): () => void
   onGame(cb: (g: GameState | null) => void): () => void
   onChampSelect(cb: (c: ChampSelect | null) => void): () => void
+  onArena(cb: (a: Arena | null) => void): () => void
   onOverlay(cb: (o: OverlayState) => void): () => void
   onChat(cb: (e: ChatEvent) => void): () => void
   onAiStatus(cb: (s: AiStatus) => void): () => void
