@@ -117,12 +117,12 @@ const go = () => {
       for (const d of ${JSON.stringify(text.match(/[\s\S]{1,7}/g))}) {
         send({type:'text',itemId:'a',delta:d}); n++; await sleep(12)
         const t=msg()?.textContent??''; if(/\\*\\*|<\\/|[<>{}]|useState|=>/.test(t)){symbols++;sample=t.slice(-80)}
-        const cards=document.querySelectorAll('.msg .a-card').length; if(cards&&!firstCard)firstCard=n; if(cards<most)vanished++; most=Math.max(most,cards)
+        const cards=document.querySelectorAll('.msg .a-card, .msg .a-map').length; if(cards&&!firstCard)firstCard=n; if(cards<most)vanished++; most=Math.max(most,cards)
         const b=document.querySelectorAll('.msg .a-choices button')[1]; if(b&&!picked){b.click();picked=b.querySelector('.champ').textContent}
         const k=document.querySelector('.msg .a-slider input'); if(k&&!moved){moved='9';Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(k,'9');k.dispatchEvent(new Event('input',{bubbles:true}))}
       }
       send({type:'done'}); await sleep(700)
-      return {pieces:n,firstCard,symbols,sample,vanished,picked,on:document.querySelector('.msg .a-choices [aria-pressed=true] .champ')?.textContent,slider:document.querySelector('.msg .a-slider input')?.value,shown:!!document.querySelector('.msg .a-card'),stats:[...document.querySelectorAll('.msg .a-stat')].map((e)=>e.textContent),end:msg().textContent.slice(-160)}
+      return {pieces:n,firstCard,symbols,sample,vanished,picked,on:document.querySelector('.msg .a-choices [aria-pressed=true] .champ')?.textContent,slider:document.querySelector('.msg .a-slider input')?.value,shown:!!document.querySelector('.msg .a-card, .msg .a-map'),stats:[...document.querySelectorAll('.msg .a-stat')].map((e)=>e.textContent),end:msg().textContent.slice(-160)}
     })()`)
     console.log(name, JSON.stringify(r))
     check('no code or symbols ever show', r.symbols === 0)
