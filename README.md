@@ -78,7 +78,7 @@ In **Arena**, keys 1 to 4 ask about augments, items, threats and the next fight.
 
 ## Data and controls
 
-- **Game data** comes from the local League client and Live Client Data API. Alune also uses Riot Data Dragon for game assets and OP.GG for statistics and linked profiles. Arena augment descriptions come from CommunityDragon.
+- **Game data** comes from the local League client and Live Client Data API. Alune also uses Riot Data Dragon for game assets and OP.GG for statistics and linked profiles. Arena augment descriptions come from CommunityDragon. A champion’s one-trick builds are recent ranked games by the players OP.GG’s public leaderboard lists for that champion.
 - **Chat** uses your Codex account. Questions and relevant game context can be sent to Codex. Alune stores conversation history and cached data locally in `~/.league-companion`.
 - **Imports** run only when you click an import button. Rune imports replace previous `Companion: ` pages and select the new page. Item imports update `LeagueCompanion.json` for that champion.
 

@@ -90,7 +90,7 @@ function Table({ c, title }: { c: ChampionsCard | TierListCard; title: string })
 }
 
 /** Both rune trees as they look in the client: what to take is lit, the rest is dimmed. */
-const Runes = ({ page }: { page: RunePage }) => (
+export const Runes = ({ page }: { page: RunePage }) => (
   <div className="rune-page">
     {page.trees.map((t, n) => (
       <div key={t.name}><b className="champ"><img src={t.icon} alt="" width={22} height={22} />{t.name}</b>

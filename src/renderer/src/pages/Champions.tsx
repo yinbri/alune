@@ -4,6 +4,7 @@ import { CardView, count, Games, Img, pct, ROLE, TierMark, tone } from '../cards
 import { Icon } from '../icons'
 import { Failed, Page, ROLE_OPTIONS, Segments, Stat, useLoad } from '../ui'
 import { Moved } from './Tiers'
+import { Deep, Ladder } from './stats'
 import { Lengths, Trends } from './trends'
 
 const FILTERS: { id: Role | 'all'; label: string }[] = [{ id: 'all', label: 'All' }, ...ROLE_OPTIONS]
@@ -101,6 +102,7 @@ function Versus({ c, all, enemy, onEnemy }: { c: ChampionPage; all: ChampionRow[
 function Detail({ view, all, go, ask, profile }: { view: View; all: ChampionRow[]; go(v: View): void; ask(text: string, v: View): void; profile: Profile | null }) {
   const name = view.champion!
   const [enemy, setEnemy] = useState('')
+  const [sort, setSort] = useState<'picked' | 'winning'>('picked')
   const [rank, setRank] = useState<RankGroup>(() => RANKS.find((r) => r === localStorage.getItem('rank')) ?? 'emerald_plus')
   const { data: c, error, loading, retry } = useLoad(() => window.companion.championPage(name, view.role, rank), `${name}|${view.role ?? ''}|${rank}`)
   const you = profile?.champions.find((x) => x.name === name)
@@ -134,6 +136,8 @@ function Detail({ view, all, go, ask, profile }: { view: View; all: ChampionRow[
       </div>
       <Trends c={c} />
       <Versus c={c} all={all} enemy={enemy} onEnemy={setEnemy} />
+      <Deep c={c} enemy={enemy} sort={sort} onSort={setSort} />
+      <Ladder c={c} home={profile?.region ?? null} />
       <section className="card"><header><h3>Abilities</h3></header>
         <ul className="abilities">{c.abilities.map((a) => <li key={a.key}><Img of={a} size={44} /><div><b>{a.name}</b> <span className="muted">{a.key}{a.cooldown && a.cooldown !== '0' && ` · ${a.cooldown}s`}</span><p>{a.text}</p></div></li>)}</ul></section>
     </div>
