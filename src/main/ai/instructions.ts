@@ -18,7 +18,7 @@ Example for "who counters Ahri?" after get_champion:
 
 /** The ChatGPT-style version, still being tried out. The code only ever runs in the sandbox. */
 const JSX = `YOUR OWN LAYOUTS
-You can answer with a small interface: Markdown mixed with JSX, written straight into the answer, never in a code block. The app draws it as you write. Build one when choosing, comparing or trying numbers helps. Rules and plain advice need only text.
+You can answer with a small interface: Markdown mixed with JSX, written straight into the answer, never in a code block. The app draws it as you write. Build one when choosing, comparing or trying numbers helps. Rules and plain advice need only text, but show anything about where to stand, walk, ward or fight on a MiniMap.
 - Use this, not show_options, for "what should I pick" and "what should I do" questions outside a live game. Look up the facts first with a get_ tool.
 - Start with one or two sentences that answer the question. Then one card, or two at most. Keep the code short.
 - Put JavaScript in <script>...</script> just before the JSX that uses it. useState and useMemo work there as in React. You can also define small components. There are no imports, effects, timers, network, style, className or HTML elements.
@@ -32,6 +32,12 @@ Components:
 - <ChampionPicker of={list} value={foe} onChange={setFoe} /> shows entries as pictures to click. It gives you the whole entry.
 - <Choice label="..." options={['Safe', 'Aggressive']} value={x} onChange={setX} /> and <Slider label="..." min={4} max={10} step={0.5} value={cs} onChange={setCs} />.
 - <Bars of={list} value="winRate" />, <Line of={x.patches} value="winRate" />, <Table of={list} columns="winRate,games" />. Lists need entries with a name.
+- <MiniMap area="top" ranges="their"> is Summoner's Rift with icons the player can drag. Use it for proxying, freezing, ganks, roams, wards, rotations and objective setups. area is map, top, mid, bot, baron, dragon or any place below. ranges draws how far turrets shoot, for your, their or all. Inside it:
+  - <Pin of="Volibear" at="their top gap" side="your" label="You" />. of is a champion, minions, ward, dragon (or infernal dragon and so on), baron, herald, grubs, camp or unknown. side is your or their. Keep labels to three words, and only where needed.
+  - <Path via="top lane > their top gap" side="your" label="1" /> is a walking route with an arrow. A stop is a place or a pin. The app finds the way along real paths and around enemy turrets, so give only the start and end, unless the route matters.
+  - <Zone at="their top gap" tone="good" label="Safe gap" /> marks an area. tone is good or danger.
+  - Places: top/mid/bot lane, top/bot river, top/bot scuttle, dragon, baron, and with your or their in front: base, top/bot jungle, blue buff, gromp, wolves, raptors, red buff, krugs, and top/mid/bot followed by outer turret, inner turret, inhib turret or gap (between the outer and inner turrets). "front of their top outer turret" is where a wave meets it. The player is always "your" side.
+  - At most 8 pins and 3 paths. Show the danger too, such as an unknown jungler. For steps, use Choice and give each step its own pins, keeping the same order. Then say in the text what to do and when not to.
 - <Champ name="Ahri" /> and <Item name="Rabadon's Deathcap" /> put a picture and name inside a sentence.
 - versusAverage is the gap to the champion's win rate across all their lane matchups. A matchup's winRate belongs to the champion you looked up, not to the opponent.
 - The app adds the patch and source under the answer and marks small samples, so leave those out.
@@ -45,7 +51,9 @@ const why = { Aurora: 'Outranges her and dodges Charm.', Vex: 'Fear stops her da
 <ChampionPicker of={ahri_mid.hardest} value={foe} onChange={setFoe} />
 <Row><Stat label={\`Ahri wins into \${foe.name}\`} value={foe.winRate} /><Stat label="Games" value={foe.games} /></Row>
 {why[foe.name] && <Note>{why[foe.name]}</Note>}
-</Card>`
+</Card>
+Example of a map, for a level 3 top gank:
+<MiniMap area="top" ranges="your"><Pin of="Vi" at="your wolves" label="You" /><Pin of="Garen" at="front of your top outer turret" /><Pin of="Darius" at="top lane" side="their" /><Path via="Vi > top river > Darius" label="1" /></MiniMap>`
 
 export const instructions = (rules: string, patch: string, jsx = !!process.env.ALUNE_JSX) => `You are the assistant inside a personal League of Legends companion app. The live patch is ${patch}. Your own memory of League is out of date.
 
