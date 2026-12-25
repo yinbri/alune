@@ -44,20 +44,22 @@ function pieces(b: Buffer): Buffer {
 /** One of League's WAD archives (version 3). Only ever opened for reading. */
 export class Wad {
   private fd: number
-  private files = new Map<bigint, { at: number; packed: number; kind: number }>()
+  private files = new Map<bigint, { at: number; packed: number; size: number; kind: number }>()
   constructor(file: string) {
     this.fd = fs.openSync(file, 'r')
     const head = this.bytes(0, 272)
     if (head.toString('latin1', 0, 2) !== 'RW' || head[2] !== 3) throw new Error('Unknown archive version')
     const count = head.readUInt32LE(268), list = this.bytes(272, count * 32)
-    for (let o = 0; o < list.length; o += 32) this.files.set(list.readBigUInt64LE(o), { at: list.readUInt32LE(o + 8), packed: list.readUInt32LE(o + 12), kind: list[o + 20]! & 15 })
+    for (let o = 0; o < list.length; o += 32) this.files.set(list.readBigUInt64LE(o), { at: list.readUInt32LE(o + 8), packed: list.readUInt32LE(o + 12), size: list.readUInt32LE(o + 16), kind: list[o + 20]! & 15 })
   }
   private bytes(at: number, size: number) { const b = Buffer.alloc(size); fs.readSync(this.fd, b, 0, size, at); return b }
   get(path: string | bigint): Buffer | null {
     const f = this.files.get(typeof path === 'bigint' ? path : pathHash(path))
     if (!f) return null
     const b = this.bytes(f.at, f.packed)
-    return f.kind === 0 ? b : f.kind === 1 ? zlib.gunzipSync(b) : f.kind === 3 ? zlib.zstdDecompressSync(b) : f.kind === 4 ? pieces(b) : null
+    const out = f.kind === 0 ? b : f.kind === 1 ? zlib.gunzipSync(b) : f.kind === 3 ? zlib.zstdDecompressSync(b) : f.kind === 4 ? pieces(b) : null
+    if (out && out.length !== f.size) throw new Error('A file unpacked to the wrong size')
+    return out
   }
   close() { fs.closeSync(this.fd) }
 }
