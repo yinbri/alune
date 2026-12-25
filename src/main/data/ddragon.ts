@@ -1,4 +1,6 @@
-import type { Ability, Icon } from '../../shared/types'
+import type { Ability, AbilityPiece, Icon } from '../../shared/types'
+import type { KitShape } from './cdragon'
+import { flatten } from './spells'
 import type { Store } from '../store'
 
 const CDN = 'https://ddragon.leagueoflegends.com'
@@ -9,7 +11,8 @@ interface RawItem {
   name: string; description: string; from?: string[]; into?: string[]
   gold: { base: number; total: number; purchasable: boolean }; specialRecipe?: number; maps: Record<string, boolean>
 }
-interface RawSpell { image: { full: string }; name: string; description: string; cooldownBurn: string; costBurn: string }
+interface RawSpell { image: { full: string }; name: string; description: string; cooldownBurn: string; costBurn: string; maxrank?: number }
+interface RawKit { partype?: string; passive: Omit<RawSpell, 'cooldownBurn' | 'costBurn'>; spells: RawSpell[] }
 export interface Champion { id: string; key: number; name: string; opgg: string; /** Riot's classes, such as Tank or Mage. */ tags: string[]; /** Riot's own 1 to 10 ratings. */ info: { attack: number; defense: number; magic: number } }
 export interface Item { id: number; name: string; gold: number; stats: string[]; effects: string }
 
@@ -44,6 +47,11 @@ export const shard = (id: number): Icon => ({ name: SHARDS[id]?.[0] ?? 'Stat bon
 
 export class DataDragon {
   constructor(private store: Store) {}
+  /** Fills ability tooltips with the game's numbers, where it can. Set once the app has a source for them. */
+  details: (c: KitShape) => Promise<(AbilityPiece[] | null)[]> = async (c) => c.ranks.map(() => null)
+  private detailed(c: Champion, d: RawKit) {
+    return this.details({ id: c.id, key: c.key, resource: d.partype ?? '', ranks: d.spells.map((s) => s.maxrank ?? 5) })
+  }
 
   private async version(): Promise<string> {
     return (await this.store.cached('dd:versions', HOUR, () => getJson<string[]>(`${CDN}/api/versions.json`)))[0]!
@@ -71,22 +79,25 @@ export class DataDragon {
   }
   async championIcon(c: Champion): Promise<Icon> { return { name: c.name, icon: `${CDN}/cdn/${await this.version()}/img/champion/${c.id}.png` } }
   async abilities(c: Champion) {
-    const raw = await this.file<Record<string, { passive: { name: string; description: string }; spells: RawSpell[] }>>(`champion/${c.id}`)
+    const raw = await this.file<Record<string, RawKit>>(`champion/${c.id}`)
     const d = raw[c.id]!
+    const detail = await this.detailed(c, d)
     return {
       passive: `${d.passive.name}: ${plain(d.passive.description)}`,
-      ...Object.fromEntries(d.spells.map((s, i) => ['QWER'[i]!, `${s.name}: ${plain(s.description)} Base cooldown ${s.cooldownBurn}s by rank.`])),
+      // The full tooltip with its real numbers by rank when the game's files gave them, else the short description.
+      ...Object.fromEntries(d.spells.map((s, i) => ['QWER'[i]!, `${s.name}: ${detail[i] ? flatten(detail[i]) : plain(s.description)} Base cooldown ${s.cooldownBurn}s by rank.${s.costBurn && s.costBurn !== '0' ? ` Cost ${s.costBurn}.` : ''}`])),
     }
   }
 
   /** Passive and abilities with icons, for the champion page. */
   async kit(c: Champion): Promise<Ability[]> {
-    const raw = await this.file<Record<string, { passive: Omit<RawSpell, 'cooldownBurn' | 'costBurn'>; spells: RawSpell[] }>>(`champion/${c.id}`)
+    const raw = await this.file<Record<string, RawKit>>(`champion/${c.id}`)
     const d = raw[c.id]!
+    const detail = await this.detailed(c, d)
     const img = `${CDN}/cdn/${await this.version()}/img`
     return [
       { key: 'Passive', name: d.passive.name, icon: `${img}/passive/${d.passive.image.full}`, text: plain(d.passive.description), cooldown: '' },
-      ...d.spells.map((s, i) => ({ key: 'QWER'[i]!, name: s.name, icon: `${img}/spell/${s.image.full}`, text: plain(s.description), cooldown: s.cooldownBurn, ...(s.costBurn && s.costBurn !== '0' && { cost: s.costBurn }) })),
+      ...d.spells.map((s, i) => ({ key: 'QWER'[i]!, name: s.name, icon: `${img}/spell/${s.image.full}`, text: plain(s.description), cooldown: s.cooldownBurn, ...(s.costBurn && s.costBurn !== '0' && { cost: s.costBurn }), ...(detail[i] && { detail: detail[i] }) })),
     ]
   }
   async summonerSpells(ids: number[]): Promise<Icon[]> {

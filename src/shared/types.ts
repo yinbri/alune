@@ -104,7 +104,15 @@ export interface Seat { role: Role | null; champion: Icon | null; you: boolean; 
 export interface ChampSelect { role: Role | null; you: Icon | null; team: Seat[]; foes: Seat[]; allies: Icon[]; enemies: Icon[]; /** Banned by either team. Missing in states saved by older versions. */ bans?: Icon[]; opponent: string | null; guessed: boolean; cards: Card[]; error?: string }
 /** A champion on the Champions tab, with the roles they're really played in. */
 export interface ChampionRow extends Icon { roles: Role[] }
-export interface Ability extends Icon { key: string; text: string; cooldown: string; /** What it costs to cast at each rank, when it costs anything. */ cost?: string }
+/** A stretch of an ability's tooltip. `kind` says what it is about, as the game's own tooltip marks it. */
+export interface AbilityPiece { text: string; kind?: 'physical' | 'magic' | 'true' | 'heal' | 'shield' | 'move' | 'speed' | 'vamp' | 'ad' | 'ap' | 'armor' | 'mr' | 'mana' | 'health' | 'status' | 'key' }
+export interface Ability extends Icon {
+  key: string; text: string; cooldown: string
+  /** What it costs to cast at each rank, when it costs anything. */
+  cost?: string
+  /** The game's full tooltip with its real numbers, when every one of them could be read for certain. */
+  detail?: AbilityPiece[]
+}
 export interface ChampionPage {
   champion: Icon
   role: Role

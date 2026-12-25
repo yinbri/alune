@@ -7,6 +7,7 @@ import { CodexProvider } from './ai/codex'
 import { instructions } from './ai/instructions'
 import { Chat } from './chat'
 import { DataDragon } from './data/ddragon'
+import { GameData } from './data/cdragon'
 import { ArenaData } from './data/arena'
 import { Opgg } from './data/opgg'
 import { Knowledge, publicPatch } from './knowledge'
@@ -71,6 +72,8 @@ void app.whenReady().then(async () => {
   fs.mkdirSync(home, { recursive: true })
   const store = new Store(path.join(home, 'companion.sqlite'))
   const dd = new DataDragon(store)
+  const gameData = new GameData(store, () => dd.patch())
+  dd.details = (c) => gameData.kit(c)
   const opgg = new Opgg(store, dd)
   const cards = new Cards(dd, opgg)
   const arenaData = new ArenaData(store, dd)
