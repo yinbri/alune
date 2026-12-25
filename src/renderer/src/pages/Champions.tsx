@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { type ChampionPage, type ChampionRow, type Icon as Picture, type Profile, type RankGroup, RANKS, type Rate, type Role, type View } from '../../../shared/types'
-import { CardView, count, Games, Img, pct, ROLE, TierMark, WinBar } from '../cards/CardView'
+import { CardView, count, Games, Img, pct, ROLE, TierMark, tone } from '../cards/CardView'
 import { Icon } from '../icons'
 import { Failed, Page, ROLE_OPTIONS, Segments, Stat, useLoad } from '../ui'
 import { Moved } from './Tiers'
@@ -24,9 +24,13 @@ function Grid({ all, go }: { all: ChampionRow[]; go(v: View): void }) {
   )
 }
 
-const RANK_LABEL: Record<RankGroup, string> = { emerald_plus: 'Emerald +', all: 'All ranks', master_plus: 'Master +', diamond_plus: 'Diamond +', platinum: 'Platinum', gold: 'Gold', silver: 'Silver', bronze: 'Bronze', iron: 'Iron' }
+const RANK_LABEL: Record<RankGroup, string> = {
+  emerald_plus: 'Emerald +', all: 'All ranks', challenger: 'Challenger', grandmaster: 'Grandmaster', master_plus: 'Master +', master: 'Master', diamond_plus: 'Diamond +', diamond: 'Diamond',
+  emerald: 'Emerald', platinum_plus: 'Platinum +', platinum: 'Platinum', gold_plus: 'Gold +', gold: 'Gold', silver: 'Silver', bronze: 'Bronze', iron: 'Iron',
+}
+const signed = (n: number) => `${n < 0 ? '−' : '+'}${Math.abs(n * 100).toFixed(1)}`
 
-const ORDERS = [{ id: 'hard', label: 'Hardest' }, { id: 'easy', label: 'Easiest' }, { id: 'common', label: 'Most played' }] as const
+const ORDERS = [{ id: 'hard', label: 'Hardest' }, { id: 'easy', label: 'Easiest' }, { id: 'delta', label: 'Best delta' }, { id: 'common', label: 'Most played' }] as const
 /** Fewer games than this and the win rate is mostly luck, so it isn't called hard or easy. */
 const ENOUGH = 500
 const FIRST = 8
@@ -37,16 +41,22 @@ function Matchups({ c, onPick }: { c: ChampionPage; onPick(name: string): void }
   const all = c.matchups.reduce((s, m) => ({ games: s.games + m.games, wins: s.wins + m.games * m.winRate }), { games: 0, wins: 0 })
   const usual = all.games ? all.wins / all.games : 0
   const enough = c.matchups.filter((m) => m.games >= ENOUGH)
-  const list = order === 'common' ? c.matchups : [...(enough.length ? enough : c.matchups)].sort((a, b) => (a.winRate - b.winRate) * (order === 'hard' ? 1 : -1))
+  const pool = enough.length ? enough : c.matchups
+  // A strong champion beats most lanes, so "best delta" ranks by how far past its usual edge it goes.
+  const list = order === 'common' ? c.matchups : order === 'delta' ? pool.filter((m) => m.delta !== undefined).sort((a, b) => (b.normal ?? b.delta!) - (a.normal ?? a.delta!))
+    : [...pool].sort((a, b) => (a.winRate - b.winRate) * (order === 'hard' ? 1 : -1))
   return (
     <section className="card">
       <header><h3>Matchups</h3>{c.rank !== 'emerald_plus' && <span className="side">Emerald+</span>}</header>
       <Segments label="Order" options={ORDERS} value={order} onChange={setOrder} />
       {list.length ? <ul className="lines">{list.slice(0, open ? undefined : FIRST).map((m) => {
-        const off = (m.winRate - usual) * 100
-        return <li key={m.name}><button onClick={() => onPick(m.name)}><Img of={m} size={32} /><span className="two"><b>{m.name}</b><Games games={m.games} /></span><span className="end two"><b>{pct(m.winRate)}</b><span className="muted" title={`Compared with ${c.champion.name}’s average of ${pct(usual)}`}>{off < 0 ? '−' : '+'}{Math.abs(off).toFixed(1)}</span></span></button></li>
+        const told = m.delta === undefined ? `Compared with ${c.champion.name}’s average of ${pct(usual)}`
+          : `Champions usually win ${pct(m.winRate - m.delta)} into ${m.name}. ${c.champion.name} wins ${pct(m.winRate)}, so Δ1 is ${signed(m.delta)}.${m.normal === undefined ? '' : ` Take off ${c.champion.name}’s own ${signed(m.delta - m.normal)} edge and Δ2 is ${signed(m.normal)}.`}`
+        return <li key={m.name}><button onClick={() => onPick(m.name)} title={told}><Img of={m} size={32} /><span className="two"><b>{m.name}</b><Games games={m.games} /></span><span className="end two"><b>{pct(m.winRate)}</b>
+          {m.delta === undefined ? <span className="muted">{signed(m.winRate - usual)}</span> : <span className="muted">Δ1 <span className={tone(0.5 + m.delta)}>{signed(m.delta)}</span>{m.normal !== undefined && <> · Δ2 <span className={tone(0.5 + m.normal)}>{signed(m.normal)}</span></>}</span>}</span></button></li>
       })}</ul> : <p className="muted">OP.GG has no matchups for this role yet.</p>}
       {list.length > FIRST && <button className="quiet" onClick={() => setOpen(!open)}>{open ? 'Show fewer' : `Show all ${list.length}`}</button>}
+      {list.some((m) => m.delta !== undefined) && <p className="muted">Δ1 is {c.champion.name}’s win rate against what champions usually manage into that enemy. Δ2 also takes off {c.champion.name}’s own edge, so it shows the lanes that suit them in particular.</p>}
     </section>
   )
 }
@@ -55,13 +65,18 @@ function Teammates({ c, onPick }: { c: ChampionPage; onPick(name: string, role: 
   const others = ROLE_OPTIONS.filter((o) => o.id !== c.role)
   const [picked, setPicked] = useState<Role>('jungle')
   const other = picked === c.role ? others[0]!.id : picked
+  const [best, setBest] = useState(false)
   const { data, error, loading, retry } = useLoad(() => window.companion.teammates(c.champion.name, c.role, other), `${c.champion.name}|${c.role}|${other}`)
   return (
     <section className="card">
-      <header><h3>Played with</h3></header>
+      <header><h3>Played with</h3><button className="quiet" aria-pressed={best} onClick={() => setBest(!best)}>{best ? 'Best first' : 'Most played first'}</button></header>
       <Segments label="Teammate’s role" options={others} value={other} onChange={setPicked} />
       {error ? <Failed error={error} retry={retry} /> : !data ? <p className="muted">Loading teammates…</p> : data.length ? (
-        <ul className={`lines ${loading ? 'old' : ''}`}>{data.slice(0, 5).map((m) => <li key={m.name}><button onClick={() => onPick(m.name, other)}><Img of={m} size={32} /><b>{m.name}</b><Games games={m.games} /><b className="end">{pct(m.winRate, 0)}</b></button></li>)}</ul>
+        <ul className={`lines ${loading ? 'old' : ''}`}>{[...data.slice(0, 8)].sort((a, b) => (best ? b.winRate - a.winRate : 0)).map((m) => {
+          const off = c.laneWinRate === null ? null : m.winRate - c.laneWinRate
+          return <li key={m.name}><button onClick={() => onPick(m.name, other)} title={off === null ? undefined : `${c.champion.name} wins ${pct(m.winRate)} with ${m.name}, ${signed(off)} against their usual ${pct(c.laneWinRate!)}`}><Img of={m} size={32} /><span className="two"><b>{m.name}</b><Games games={m.games} /></span>
+            <span className="end two"><b>{pct(m.winRate)}</b>{off !== null && <span className={m.games >= ENOUGH ? tone(0.5 + off) : 'muted'}>{signed(off)}</span>}</span></button></li>
+        })}</ul>
       ) : <p className="muted">Not enough games yet.</p>}
     </section>
   )
@@ -93,11 +108,12 @@ function Detail({ view, all, go, ask, profile }: { view: View; all: ChampionRow[
   if (error) return <div className="page">{back}<Failed error={error} retry={retry} /></div>
   if (!c) return <div className="page">{back}<p className="muted">Loading {name}…</p></div>
   const roles = c.roles.includes(c.role) ? c.roles : [c.role, ...c.roles]
+  const played = (r: Role) => { const s = c.split.find((x) => x.role === r); return s ? ` ${pct(s.share, 0)}` : '' }
   return (
     <div className={`page ${loading ? 'old' : ''}`}>
       <div>{back}</div>
       <header className="who"><img src={c.champion.icon} alt="" width={80} height={80} /><div><h1>{c.champion.name}</h1>
-        {roles.length > 1 ? <Segments label="Role" options={roles.map((id) => ROLE_OPTIONS.find((o) => o.id === id)!)} value={c.role} onChange={(role) => { setEnemy(''); go({ tab: 'champions', champion: name, role }) }} /> : <p className="muted">{ROLE[c.role]}</p>}</div>
+        {roles.length > 1 ? <Segments label="Role" options={roles.map((id) => ({ ...ROLE_OPTIONS.find((o) => o.id === id)!, label: `${ROLE[id]}${played(id)}` }))} value={c.role} onChange={(role) => { setEnemy(''); go({ tab: 'champions', champion: name, role }) }} /> : <p className="muted">{ROLE[c.role]}{played(c.role)}</p>}</div>
         <select className="rank" value={rank} aria-label="Rank" onChange={(e) => { const r = e.target.value as RankGroup; localStorage.setItem('rank', r); setRank(r) }}>{RANKS.map((r) => <option key={r} value={r}>{RANK_LABEL[r]}</option>)}</select>
         <button className="ask" onClick={() => ask(`How do I play ${c.champion.name} ${ROLE[c.role].toLowerCase()}?`, { tab: 'champions', champion: name, role: c.role })}><Icon name="chat" />How do I play {c.champion.name}?</button></header>
       {c.stats ? (

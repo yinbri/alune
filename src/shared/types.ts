@@ -6,7 +6,7 @@ export interface Rate { winRate: number; games: number }
 export interface Meta { patch: string; source: string }
 export interface ItemSet extends Rate { items: Icon[]; pickRate: number }
 /** OP.GG's rank groups. Its tier lists and matchups only come for Emerald and above. */
-export const RANKS = ['emerald_plus', 'all', 'master_plus', 'diamond_plus', 'platinum', 'gold', 'silver', 'bronze', 'iron'] as const
+export const RANKS = ['emerald_plus', 'all', 'challenger', 'grandmaster', 'master_plus', 'master', 'diamond_plus', 'diamond', 'emerald', 'platinum_plus', 'platinum', 'gold_plus', 'gold', 'silver', 'bronze', 'iron'] as const
 export type RankGroup = (typeof RANKS)[number]
 /** A champion in one role's tier list. The optional parts are missing from cards saved by older versions. */
 export interface TierRow extends Icon, Rate { pickRate: number; banRate: number; tier: number; kda?: number; /** Places gained since last patch. */ moved?: number }
@@ -86,21 +86,62 @@ export interface ChampSelect { role: Role | null; you: Icon | null; team: Seat[]
 /** A champion on the Champions tab, with the roles they're really played in. */
 export interface ChampionRow extends Icon { roles: Role[] }
 export interface Ability extends Icon { key: string; text: string; cooldown: string }
+/**
+ * One lane opponent. `delta` is how much better the champion does into them than champions usually do.
+ * `normal` also takes off how far above 50% the champion already is, so a strong champion doesn't look good into everyone.
+ * Both are missing when the opponent has no tier list row in this role.
+ */
+export interface Matchup extends Icon, Rate { delta?: number; normal?: number }
 export interface ChampionPage {
   champion: Icon
   role: Role
   roles: Role[]
+  /** How this champion's games divide between roles, biggest first. */
+  split: { role: Role; share: number }[]
+  /** Win rate in this role at Emerald and above, which matchups and teammates are held against. */
+  laneWinRate: number | null
   rank: RankGroup
   stats: (Rate & { pickRate: number; banRate: number; kda: number }) | null
   /** Place in the role's tier list, which is always Emerald and above. */
   place: { tier: number; rank: number; of: number; moved: number } | null
   build: BuildCard
   /** Everyone faced in this role, most played first. Emerald and above. */
-  matchups: (Icon & Rate)[]
+  matchups: Matchup[]
   lengths: { from: number; to: number | null; winRate: number }[]
   /** Oldest patch first. */
   trends: { patch: string; win: number; pick: number; ban: number }[]
   abilities: Ability[]
+}
+
+/** One choice among several, with how often it's taken. */
+export interface Picked extends Rate { pickRate: number }
+export interface RuneSetup extends Picked { primary: string; secondary: string; names: string[]; keystone: Icon | null; page: RunePage | null; ids: RuneIds | null }
+export interface RuneTree { name: string; icon: string; rows: (Icon & Partial<Picked>)[][] }
+/** Every table of choices for a champion: spells, skills, items by slot and runes. */
+export interface DeepStats extends Meta {
+  champion: Icon
+  role: Role
+  /** The lanes the numbers were added up from. One name when it's a single matchup. */
+  against: string[]
+  single: boolean
+  games: number
+  spells: (Picked & { icons: Icon[] })[]
+  /** Which abilities to max, first to last. */
+  skills: (Picked & { order: string[] })[]
+  starters: ItemSet[]
+  boots: ItemSet[]
+  /** By the order they're bought: first item, then second, and so on. */
+  slots: ItemSet[][]
+  /** Whole build orders: the first two items, then the first three. */
+  paths: ItemSet[][]
+  pages: RuneSetup[]
+  /** Every rune by where it's taken. Null when Riot's rune list couldn't be loaded. */
+  grid: { primary: RuneTree[]; secondary: RuneTree[]; shards: (Icon & Partial<Picked>)[][] } | null
+}
+/** One ranked game by a player near the top of a champion's ladder. */
+export interface LadderGame {
+  player: string; tier: string; lp: number; playedAt: number; won: boolean; role: Role | null
+  kills: number; deaths: number; assists: number; keystone: Icon | null; spells: Icon[]; items: Icon[]
 }
 
 /** OP.GG's names for Riot's servers. */
@@ -214,6 +255,10 @@ export interface CompanionApi {
   /** Teammates in another role, most played together first. */
   teammates(champion: string, role: Role, other: Role): Promise<(Icon & Rate)[]>
   versus(champion: string, opponent: string, role: Role): Promise<Card[]>
+  /** Without an opponent, the champion's most common lanes are added together. */
+  deepStats(champion: string, role: Role, opponent?: string): Promise<DeepStats>
+  /** Recent ranked games on this champion by the players who play it most. */
+  ladderGames(champion: string, region: Region): Promise<LadderGame[]>
   tierList(role: Role): Promise<TierListCard>
   game(): Promise<GameState | null>
   champSelect(): Promise<ChampSelect | null>
