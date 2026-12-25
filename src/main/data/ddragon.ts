@@ -115,6 +115,11 @@ export class DataDragon {
     const raw = await this.file<Record<string, RawItem>>('item')
     return Object.entries(raw).filter(([, i]) => i.maps['11']).map(([id, i]) => ({ id: Number(id), name: plain(i.name), gold: i.gold.total, ...splitItem(i.description) }))
   }
+  /** Arena's own shop. Its items share names with the normal ones, but cost and do different things. */
+  async arenaItems(): Promise<Item[]> {
+    const raw = await this.file<Record<string, RawItem>>('item')
+    return Object.entries(raw).filter(([, i]) => i.maps['30'] && i.gold.purchasable && i.name).map(([id, i]) => ({ id: Number(id), name: plain(i.name), gold: i.gold.total, ...splitItem(i.description) }))
+  }
   /** Items as the shop sells them: ones that only upgrade from another, like Muramana, become the one you buy. */
   async buyable(ids: number[]): Promise<number[]> {
     const raw = await this.file<Record<string, RawItem>>('item')
@@ -124,12 +129,12 @@ export class DataDragon {
       return item?.gold.purchasable ? [at] : []
     })
   }
-  async item(query: string): Promise<Item> {
+  async item(query: string, arena = false): Promise<Item> {
     const q = squash(query)
     // Special modes reuse item names under long ids, so prefer the shortest id.
-    const all = (await this.items()).sort((a, b) => a.id - b.id)
+    const all = (await (arena ? this.arenaItems() : this.items())).sort((a, b) => a.id - b.id)
     const found = all.find((i) => squash(i.name) === q) ?? (q.length >= 4 ? all.find((i) => squash(i.name).startsWith(q)) ?? all.find((i) => squash(i.name).includes(q)) : undefined)
-    if (!found) throw new Error(`Unknown item "${query}".`)
+    if (!found) throw new Error(`Unknown item "${query}"${arena ? ' in Arena' : ''}.`)
     return found
   }
   async itemIcon(id: number, name: string): Promise<Icon> { return { name, icon: `${CDN}/cdn/${await this.version()}/img/item/${id}.png` } }

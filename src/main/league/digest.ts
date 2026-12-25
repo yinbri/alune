@@ -1,10 +1,13 @@
 import type { GameState, PlayerState, Role, TeamState, YourDetail } from '../../shared/types'
+import { ARENA, arenaState, arenaText, SWEEPER } from './arena-game'
 import { estimateWorth, objectives, structureTeam } from './calc'
+import { clock } from './clock'
 import type { Rules } from './rules'
 import { findYou, type LivePlayer, namesOf, type Snapshot, type Stats } from './snapshot'
 
 const ROLE: Record<string, Role> = { TOP: 'top', JUNGLE: 'jungle', MIDDLE: 'mid', BOTTOM: 'adc', UTILITY: 'support' }
-export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+/** In Arena, League adds "(on cooldown)" to everyone's spells. That isn't passed on. */
+const spellName = (s: string) => s.replace(/<i>.*?<\/i>/g, '').replace(/<[^>]+>/g, '').trim()
 
 /** Your stats as short phrases, without the ones you have none of. */
 function yourStats(s: Stats): string[] {
@@ -29,9 +32,9 @@ export function digest(s: Snapshot, itemGold: Map<number, number>, r: Rules): Ga
 
   const player = (p: LivePlayer): PlayerState => ({
     champion: p.championName, role: ROLE[p.position] ?? null, level: p.level, kills: p.scores.kills, deaths: p.scores.deaths, assists: p.scores.assists, cs: p.scores.creepScore,
-    items: p.items.map((i) => i.displayName), itemGold: p.items.reduce((sum, i) => sum + (itemGold.get(i.itemID) ?? i.price) * i.count, 0),
+    items: p.items.filter((i) => i.itemID !== SWEEPER).map((i) => i.displayName), itemGold: p.items.reduce((sum, i) => sum + (itemGold.get(i.itemID) ?? i.price) * i.count, 0),
     respawnIn: p.isDead ? Math.ceil(p.respawnTimer) : 0, vision: Math.round(p.scores.wardScore),
-    ...(p.summonerSpells && { spells: [p.summonerSpells.summonerSpellOne.displayName, p.summonerSpells.summonerSpellTwo.displayName] }),
+    ...(p.summonerSpells && { spells: [spellName(p.summonerSpells.summonerSpellOne.displayName), spellName(p.summonerSpells.summonerSpellTwo.displayName)] }),
     ...(p.runes && { runes: `${p.runes.keystone.displayName} + ${p.runes.secondaryRuneTree.displayName}` }),
   })
   const firstBlood = teamOf(events.find((e) => e.EventName === 'ChampionKill' && teamOf(e.KillerName))?.KillerName)
@@ -57,6 +60,11 @@ export function digest(s: Snapshot, itemGold: Map<number, number>, r: Rules): Ga
     stats: championStats ? yourStats(championStats) : [], runes: fullRunes?.generalRunes.map((x) => x.displayName) ?? [],
     abilities: abilities ? (['Q', 'W', 'E', 'R'] as const).map((k) => `${k}${abilities[k]?.abilityLevel ?? 0}`).join(' ') : null,
   }
+  if (s.gameData.gameMode === ARENA) {
+    const a = arenaState(s.allPlayers, events, me, player)
+    const side = (players: PlayerState[]): TeamState => ({ players, itemGold: players.reduce((n, p) => n + p.itemGold, 0), kills: players.reduce((n, p) => n + p.kills, 0), dragons: [], barons: 0, turrets: 0 })
+    return { mode: ARENA, standard: false, time, unspent: Math.floor(s.activePlayer.currentGold), you: a.you, detail, yours: side(a.yours), enemy: side(a.others), objectives: [], worth: null, arena: a.arena }
+  }
   const lead = (yours.itemGold - enemy.itemGold) / Math.max(1, enemy.itemGold)
   return {
     mode: s.gameData.gameMode, standard, time, unspent: Math.floor(s.activePlayer.currentGold), you: player(me), detail, yours, enemy,
@@ -66,7 +74,8 @@ export function digest(s: Snapshot, itemGold: Map<number, number>, r: Rules): Ga
 }
 
 /** The live game as short text for the AI. */
-export function gameText(g: GameState): string {
+export function gameText(g: GameState, augments: string[] = []): string {
+  if (g.arena) return arenaText(g, augments)
   const line = (p: PlayerState) => `${p.champion}${p.role ? ` ${p.role}` : ''} L${p.level} ${p.kills}/${p.deaths}/${p.assists} ${p.cs}cs ${p.itemGold}g items${p.respawnIn ? ` DEAD ${p.respawnIn}s` : ''} [${p.items.join(', ')}]${[p.spells?.join('/'), p.runes, p.vision !== undefined && `vision ${p.vision}`].filter(Boolean).map((x) => `, ${x}`).join('')}`
   const team = (t: TeamState) => `${t.itemGold} item gold, ${t.kills} kills, ${t.turrets} turrets, dragons: ${t.dragons.join(', ') || 'none'}, barons: ${t.barons}${t.steals ? `, objective steals: ${t.steals}` : ''}${t.aces ? `, aces: ${t.aces}` : ''}${t.firstBlood ? ', got first blood' : ''}${t.inhibitorsBack?.length ? `, OWN INHIBITOR DOWN, back at ${t.inhibitorsBack.map(clock).join(' and ')}` : ''}`
   return [

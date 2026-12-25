@@ -73,6 +73,8 @@ export interface GameState {
   /** False in modes whose rules differ, where timers and bounties aren't calculated. */
   standard: boolean
   time: number; unspent: number; you: PlayerState; detail?: YourDetail; yours: TeamState; enemy: TeamState; objectives: Objective[]; worth: Worth | null
+  /** Only in Arena. `yours` then has the teammates known so far, and `enemy` has everyone else. */
+  arena?: { teamSize: number | null; /** Other teams, as far as they're known. */ teams: PlayerState[][]; unplaced: PlayerState[] }
 }
 export interface GameCard { type: 'game'; time: number; yours: TeamState; enemy: TeamState }
 export interface WorthCard { type: 'worth'; time: number; champion: string; worth: Worth; itemGold: number; unspent: number; rulesPatch: string }
@@ -137,6 +139,8 @@ export interface Profile {
   champions: PlayedChampion[]
 }
 
+/** An Arena augment and what it does. `Event` ones come from special rounds. */
+export interface Augment extends Icon { rarity: 'Silver' | 'Gold' | 'Prismatic' | 'Event'; text: string }
 /** Whether Arena can be queued right now, and what Riot calls the versions that are on. */
 export interface Arena { open: boolean; names: string[] }
 
@@ -149,6 +153,11 @@ export interface View { tab: Tab; champion?: string; role?: Role; /** The tier l
 export interface RulesUpdate { patch: string; url: string; skipped: number; changes: { before: string; after: string; reason: string; quote: string }[] }
 export interface RulesStatus { rules: string; live: string | null; outdated: boolean }
 export interface Hotkey { keys: string; label: string }
+/** The overlay's four ready-made questions. Arena has no bounties or objectives, so it has its own. */
+export const LIVE_QUESTIONS = {
+  rift: [['Worth', 'What am I worth right now?'], ['Buy', 'What should I buy next?'], ['Fight', 'Can we fight right now?'], ['Plan', "What's our plan for the next minute?"]],
+  arena: [['Augments', 'What kind of augments should I look for?'], ['Buy', 'What should I buy next?'], ['Threats', 'Who should we worry about, and how do we beat them?'], ['Fight', 'How should our team play the next fight?']],
+} as const
 /** What the overlay's own buttons do. Grab and drop move it. */
 export const OVERLAY_ACTIONS = ['type', 'done', 'mini', 'hide', 'grab', 'drop'] as const
 export type OverlayAction = (typeof OVERLAY_ACTIONS)[number]
@@ -208,6 +217,10 @@ export interface CompanionApi {
   champSelect(): Promise<ChampSelect | null>
   /** Null while the League client is closed. */
   arena(): Promise<Arena | null>
+  augments(): Promise<Augment[]>
+  /** The augments you've told the app you have this game. League doesn't share them. */
+  myAugments(): Promise<string[]>
+  setMyAugments(names: string[]): Promise<void>
   chooseOpponent(champion: string): Promise<void>
   rulesStatus(): Promise<RulesStatus>
   proposeRules(): Promise<RulesUpdate>
