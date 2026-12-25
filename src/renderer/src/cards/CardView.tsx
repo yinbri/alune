@@ -27,11 +27,11 @@ export function WinBar({ rate, label }: { rate: { winRate: number; games?: numbe
   )
 }
 
-const Frame = ({ title, side, meta, children }: { title: ReactNode; side?: string; meta?: { patch: string; source: string }; children: ReactNode }) => (
+/** Where the numbers come from, and any catch in reading them, shows when you point at the title. */
+const Frame = ({ title, side, meta, tip = meta && `Patch ${meta.patch} · ${meta.source}`, children }: { title: ReactNode; side?: string; meta?: { patch: string; source: string }; tip?: string; children: ReactNode }) => (
   <section className="card">
-    <header><h3>{title}</h3>{side && <span className="side">{side}</span>}</header>
+    <header><h3 title={tip}>{title}</h3>{side && <span className="side">{side}</span>}</header>
     {children}
-    {meta && <footer>Patch {meta.patch} · {meta.source}</footer>}
   </section>
 )
 
@@ -56,7 +56,7 @@ function Matchup({ c }: { c: MatchupCard }) {
         <Img of={c.enemy} size={72} />
       </div>
       {c.you.games > 0 && <p className="muted">{c.you.name} overall in this role: {pct(c.you.winRate)}</p>}
-      {c.builds.length > 0 && <><h4>Core items in this matchup</h4>{c.builds.map((b, i) => <Set key={i} set={b} />)}</>}
+      {c.builds.length > 0 && <><h4>Core items</h4>{c.builds.map((b, i) => <Set key={i} set={b} />)}</>}
     </Frame>
   )
 }
@@ -121,19 +121,17 @@ function Imports({ c }: { c: BuildCard }) {
 const Build = ({ c }: { c: BuildCard }) => (
   <Frame title={<span className="champ"><Img of={c.champion} size={36} />{c.champion.name}{c.against && ` into ${c.against.name}`}</span>} side={ROLE[c.role]} meta={c}>
     <Imports c={c} />
-    {c.runes && <div className="runes"><h4>Runes</h4>{c.runes.page ? <Runes page={c.runes.page} /> : <p><b>{c.runes.names[0]}</b> · {c.runes.names.slice(1).join(' · ')}</p>}<p className="muted">{c.runes.primary} + {c.runes.secondary} · {pct(c.runes.winRate)} · <Games games={c.runes.games} /></p></div>}
-    {c.skillOrder.length > 0 && <div className="skills"><h4>Skills</h4><p><b>Max</b> {c.skillOrder.join(' → ')}</p>{c.skillPath && <><SkillPath order={c.skillPath.order} /><p className="muted">Most common order in <Games games={c.skillPath.games} /></p></>}</div>}
-    {c.spells && c.spells.icons.length > 0 && <><h4>Spells</h4><Set set={{ ...c.spells, items: c.spells.icons, pickRate: 0 }} /></>}
-    <h4>Items</h4>
+    {c.runes && <div className="runes">{c.runes.page ? <Runes page={c.runes.page} /> : <p><b>{c.runes.names[0]}</b> · {c.runes.names.slice(1).join(' · ')}</p>}<p className="muted">{pct(c.runes.winRate)} · <Games games={c.runes.games} /></p></div>}
+    {c.skillOrder.length > 0 && <div className="skills"><p><b>Max</b> {c.skillOrder.join(' → ')}</p>{c.skillPath && <SkillPath order={c.skillPath.order} />}</div>}
+    {c.spells && c.spells.icons.length > 0 && <Set set={{ ...c.spells, items: c.spells.icons, pickRate: 0 }} label="Spells" />}
     {c.starter && <Set set={c.starter} label="Start" />}
     {c.boots && <Set set={c.boots} label="Boots" />}
     {c.core.map((s, i) => <Set key={i} set={s} label={i ? '' : 'Core'} />)}
     {c.later.map((l) => (
-      <div className="set" key={l.slot}><span className="set-label">{l.slot}</span>
+      <div className="set" key={l.slot}><span className="set-label" title="Later items look stronger because only games that last, often won ones, reach them.">{l.slot}</span>
         <span className="later">{l.options.map((o, i) => <span key={i} title={`${count(o.games)} games`}>{o.items.map((x, n) => <Img key={n} of={x} size={28} />)} {o.games < SMALL_SAMPLE ? <em className="muted">{count(o.games)} games</em> : pct(o.winRate, 0)}</span>)}</span>
       </div>
     ))}
-    {c.later.length > 0 && <p className="muted">Later items look stronger because only games that last, often won ones, reach them.</p>}
   </Frame>
 )
 
@@ -165,7 +163,7 @@ const LEANING: Record<WorthCard['worth']['leaning'], string> = {
 }
 
 const WorthView = ({ c }: { c: WorthCard }) => (
-  <Frame title="What you’re worth" side={`at ${clock(c.time)}`}>
+  <Frame title="What you’re worth" side={`at ${clock(c.time)}`} tip={`Estimate from kills, deaths and farm, rules patch ${c.rulesPatch}. The scoreboard (Tab) shows the real bounty.`}>
     <div><strong className="hero">{c.worth.low === c.worth.high ? `about ${count(c.worth.low)}` : `${count(c.worth.low)} to ${count(c.worth.high)}`}</strong> <span className="muted">gold for killing you</span></div>
     <p>{LEANING[c.worth.leaning]}</p>
     <table className="sums"><tbody>
@@ -174,7 +172,6 @@ const WorthView = ({ c }: { c: WorthCard }) => (
       <tr><td>Your items</td><td>{count(c.itemGold)}</td></tr>
       <tr><td>Your unspent gold</td><td>{count(c.unspent)}</td></tr>
     </tbody></table>
-    <footer className="note">Estimate from kills, deaths and farm, rules patch {c.rulesPatch}. The scoreboard (Tab) shows the real bounty.</footer>
   </Frame>
 )
 
@@ -196,7 +193,7 @@ function Game({ c }: { c: GameCard }) {
   const row = (label: string, value: (t: TeamState) => string | number) => <tr><td>{value(c.yours)}</td><th>{label}</th><td>{value(c.enemy)}</td></tr>
   const level = (t: TeamState) => (t.players.reduce((a, p) => a + p.level, 0) / Math.max(1, t.players.length)).toFixed(1)
   return (
-    <Frame title="Teams right now" side={`at ${clock(c.time)}`}>
+    <Frame title="Teams right now" side={`at ${clock(c.time)}`} tip="Item gold is the value of visible items. Unspent enemy gold isn’t known.">
       <GoldBar yours={c.yours.itemGold} enemy={c.enemy.itemGold} />
       <table className="teams">
         <thead><tr><td><i className="key mine" />Your team</td><th /><td><i className="key theirs" />Enemy</td></tr></thead>
@@ -206,7 +203,6 @@ function Game({ c }: { c: GameCard }) {
           {row('Dead now', (t) => t.players.filter((p) => p.respawnIn).map((p) => `${p.champion} ${p.respawnIn}s`).join(', ') || 'none')}
         </tbody>
       </table>
-      <footer className="note">Item gold is the value of visible items. Unspent enemy gold isn’t known.</footer>
     </Frame>
   )
 }

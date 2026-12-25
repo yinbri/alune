@@ -139,7 +139,7 @@ export function Overlay() {
       <section className="board">
         <div className="score">
           <span className="kills ours">{yours.kills}</span>
-          <span className="score-mid">{goldLead}<small>{lead === 0 ? 'in item gold' : lead > 0 ? 'your lead in items' : 'behind in items'}</small></span>
+          <span className="score-mid">{goldLead}</span>
           <span className="kills foes">{enemy.kills}</span>
         </div>
         <div className="gold" role="img" aria-label={`Item gold: your team ${yours.itemGold}, enemy team ${enemy.itemGold}`} style={{ '--share': all ? yours.itemGold / all : 0.5 } as CSSProperties}><i /></div>
@@ -151,7 +151,7 @@ export function Overlay() {
       </section>
       {open && (
         <section className="hud-chat" ref={follow} data-press={chat === 'kept' ? '' : undefined} onWheel={() => setReadAt(Date.now())} onPointerDown={() => setReadAt(Date.now())}>
-          {!messages.length && status === null && <p className="muted">Ask about this game: a fight, your next item, or what you’re worth.</p>}
+          {!messages.length && status === null && <p className="muted">Ask about this game.</p>}
           {messages.map((m, i) => (
             <div key={`${state.conversationId}-${i}`} className={`msg ${m.role} ${status !== null && i >= messages.length - 2 ? 'live' : ''}`}>
               <Parts m={m} before={messages.slice(0, i)} live={status !== null && m.role === 'assistant' && i === messages.length - 1} />
@@ -176,7 +176,6 @@ export function Overlay() {
               <button className="send" aria-label="Ask" disabled={!draft.trim() || status !== null}><Icon name="up" /></button>
             </form>
           ) : <button className="ask-bar" onClick={() => void api.overlayAct('type')}><span>Ask anything</span>{key('Type') && <kbd>{key('Type')!.replaceAll('+', ' ')}</kbd>}</button>}
-        {state.hotkeys.some((h) => /\d$/.test(h.keys)) && <p className="muted hint">Ctrl Shift and a number asks without clicking</p>}
       </section>
     </div>
   )
