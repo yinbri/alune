@@ -1,5 +1,5 @@
 import fs from 'node:fs'
-import { describe as tell } from '../src/main/tools/cards'
+import { describe as tell, merge } from '../src/main/tools/cards'
 import { describe as group, expect, test } from 'vitest'
 import { splitItem } from '../src/main/data/ddragon'
 import { parseOpgg } from '../src/main/data/opgg-format'
@@ -10,6 +10,13 @@ import { createTools } from '../src/main/tools/tools'
 const fixture = (n: string) => fs.readFileSync(`test/fixtures/opgg-${n}.txt`, 'utf8')
 
 group('OP.GG format', () => {
+  test('adds the same table up across matchups', () => {
+    const a = [{ id: 1, play: 60, win: 30, pick_rate: 0.6 }, { id: 2, play: 40, win: 10, pick_rate: 0.4 }]
+    const b = [{ id: 2, play: 150, win: 90, pick_rate: 0.5 }, { id: 3, play: 30, win: 15, pick_rate: 0.1 }]
+    const { rows, games } = merge([a, null, b, []], (r) => String(r.id))
+    expect(games).toBe(400)
+    expect(rows).toEqual([{ id: 2, play: 190, win: 100, pick_rate: 0.475 }, { id: 1, play: 60, win: 30, pick_rate: 0.15 }, { id: 3, play: 30, win: 15, pick_rate: 0.075 }])
+  })
   test('reads a real champion analysis', () => {
     const { data } = parseOpgg(fixture('analysis')) as any
     expect(data.damage_type).toBe('AP')

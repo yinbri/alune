@@ -65,6 +65,21 @@ test.runIf(process.env.LIVE)('real pages build from live data', async () => {
   expect(gold.stats!.games).not.toBe(page.stats!.games)
   expect([page.build.source, gold.build.source]).toEqual(['OP.GG, ranked, Emerald and above', 'OP.GG, ranked, Gold'])
 
+  const [deep, into, ladder] = await Promise.all([cards.deep('Ahri', 'mid'), cards.deep('Ahri', 'mid', 'Zed'), cards.ladderGames('Ahri', 'NA')])
+  expect(page.split[0]).toMatchObject({ role: 'mid' })
+  expect(page.matchups.filter((m) => m.delta !== undefined && m.normal !== undefined).length).toBeGreaterThan(20)
+  expect(deep.against.length).toBeGreaterThan(4)
+  expect(deep.games).toBeGreaterThan(into.games)
+  expect(deep.slots.length).toBeGreaterThan(3)
+  expect(deep.spells.length && deep.skills.length && deep.starters.length && deep.boots.length && deep.paths.length && deep.pages.length).toBeTruthy()
+  expect(deep.slots[0]!.reduce((a, s) => a + s.pickRate, 0)).toBeLessThanOrEqual(1.01)
+  expect(deep.pages[0]).toMatchObject({ keystone: { name: deep.pages[0]!.names[0] }, ids: { runes: { length: 6 } } })
+  expect(deep.grid!.primary.map((t) => t.rows.length)).toEqual([4, 4, 4, 4, 4])
+  expect(deep.grid!.primary.flatMap((t) => t.rows.flat()).filter((r) => r.games).length).toBeGreaterThan(20)
+  expect(into).toMatchObject({ single: true, against: ['Zed'] })
+  expect(ladder.length).toBeGreaterThan(3)
+  expect(ladder.every((g) => g.items.length && g.player)).toBe(true)
+
   // A made-up player, for screenshots.
   const ids = new Map((await dd.champions()).map((c) => [c.name, c.key]))
   const key = (n: string) => ids.get(n)!
@@ -92,5 +107,5 @@ test.runIf(process.env.LIVE)('real pages build from live data', async () => {
   for (const f of facts) expect(describeData(f.name, f.data).length, f.name).toBeLessThan(6500)
   expect(JSON.stringify(facts)).not.toMatch(/Sample Player/)
   fs.writeFileSync('spike/work/facts.json', JSON.stringify({ facts, pictures: await cards.pictures() }))
-  fs.writeFileSync('spike/work/pages.json', JSON.stringify({ list, page, versus, tiers, weak, mates, profile: await p.current(), detail: await p.detail(1) }))
+  fs.writeFileSync('spike/work/pages.json', JSON.stringify({ list, page, versus, tiers, weak, mates, deep, into, ladder: ladder.map((g, i) => ({ ...g, player: `Player ${(i % 6) + 1}` })), profile: await p.current(), detail: await p.detail(1) }))
 }, 60_000)
