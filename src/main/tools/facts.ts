@@ -14,7 +14,7 @@ export async function championFacts(cards: Cards, champion: string, role?: Role,
   // Compared with every lane it faced, so one matchup is held against the rest.
   const all = p.matchups.reduce((a, m) => ({ win: a.win + m.winRate * m.games, games: a.games + m.games }), { win: 0, games: 0 })
   const average = all.games ? all.win / all.games : 0
-  const lanes = p.matchups.map((m) => ({ ...m, versusAverage: m.winRate - average }))
+  const lanes = p.matchups.map(({ delta: _d, normal: _n, ...m }) => ({ ...m, versusAverage: m.winRate - average }))
   const enough = lanes.filter((m) => m.games >= 500)
   const plain = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '')
   const wanted = against.map(plain)

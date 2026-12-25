@@ -1,15 +1,15 @@
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 import { type ChampionPage, type DeepStats, type Icon as Picture, type LadderGame, type Picked, type Region, REGIONS, type RuneSetup } from '../../../shared/types'
-import { count, Crest, Img, Kda, pct, ROLE, RoleIcon, Runes, tone } from '../cards/CardView'
+import { count, Crest, Img, Kda, pct, ROLE, RoleIcon, Runes, SMALL_SAMPLE, tone } from '../cards/CardView'
 import { Icon } from '../icons'
-import { Failed, message, Segments, useLoad } from '../ui'
+import { Failed, message, Segments, useLoad, useSeen } from '../ui'
 
 const SORTS = [{ id: 'picked', label: 'Most picked' }, { id: 'winning', label: 'Highest win' }] as const
 type Sort = (typeof SORTS)[number]['id']
 
-/** A rarely taken choice wins or loses mostly by luck, so it's dimmed and never ranked first. */
+/** A choice with few games wins or loses mostly by luck, so it's dimmed, left uncoloured and never ranked first. */
 function trusted<T extends Partial<Picked>>(rows: T[]) {
-  const floor = Math.max(30, rows.reduce((m, r) => Math.max(m, r.games ?? 0), 0) * 0.05)
+  const floor = Math.max(SMALL_SAMPLE, rows.reduce((m, r) => Math.max(m, r.games ?? 0), 0) * 0.02)
   return (r: T) => (r.games ?? 0) >= floor
 }
 function ordered<T extends Picked>(rows: T[], sort: Sort) {
@@ -19,7 +19,7 @@ function ordered<T extends Picked>(rows: T[], sort: Sort) {
 /** One or two games say nothing, so those are left out rather than dimmed. */
 const FEW = 10
 const total = (rows: Partial<Picked>[]) => `${count(rows.reduce((a, r) => a + (r.games ?? 0), 0))} games`
-const told = (name: string, r: Picked, solid: boolean) => `${name}: ${pct(r.winRate)} over ${count(r.games)} games, taken ${pct(r.pickRate)} of the time${solid ? '' : '. Too few games to trust.'}`
+const told = (name: string, r: Picked, solid: boolean) => `${name}: ${pct(r.winRate)} over ${count(r.games)} games, taken ${pct(r.pickRate)} of the time${solid ? '' : `. Under ${SMALL_SAMPLE} games, so mostly luck.`}`
 
 function Choices<T extends Picked>({ label, note, rows, sort, icons, size = 32 }: { label: string; note?: string; rows: T[]; sort: Sort; icons(r: T): Picture[]; size?: number }) {
   const kept = rows.filter((r, i) => i === 0 || r.games >= FEW)
@@ -83,7 +83,7 @@ function RuneGrid({ grid }: { grid: NonNullable<DeepStats['grid']> }) {
           {t.rows.map((row, i) => <div key={i} className="rune-cells">{row.map((r, n) => cell(r, solid(r), n, 30))}</div>)}</div>)}
         <div><b className="champ">Stat bonuses</b>{grid.shards.map((row, i) => <div key={i} className="rune-cells">{row.map((r, n) => cell(r, firm(r), n, 24))}</div>)}</div>
       </div>
-      <p className="muted">Win rate, then how often it’s taken. Dimmed runes have too few games to trust.</p>
+      <p className="muted">Win rate, then how often it’s taken. Dimmed runes have under {SMALL_SAMPLE} games.</p>
     </section>
   )
 }
@@ -91,9 +91,11 @@ function RuneGrid({ grid }: { grid: NonNullable<DeepStats['grid']> }) {
 const SLOT = ['1st item', '2nd item', '3rd item', '4th item', '5th item']
 /** Every option for spells, skills, items and runes. With an enemy picked, only games against them count. */
 export function Deep({ c, enemy, sort, onSort }: { c: ChampionPage; enemy: string; sort: Sort; onSort(s: Sort): void }) {
-  const { data: d, error, loading, retry } = useLoad(() => window.companion.deepStats(c.champion.name, c.role, enemy || undefined), `${c.champion.name}|${c.role}|${enemy}`)
+  const box = useRef<HTMLDivElement>(null)
+  const seen = useSeen(box)
+  const { data: d, error, loading, retry } = useLoad(() => (seen ? window.companion.deepStats(c.champion.name, c.role, enemy || undefined) : Promise.resolve(null)), `${c.champion.name}|${c.role}|${enemy}|${seen}`)
   const ability = (k: string): Picture => c.abilities.find((a) => a.key === k) ?? { name: k, icon: '' }
-  const head = (note: ReactNode) => <div className="deep-head"><h2>Every option</h2><span className="muted">{note}</span><Segments label="Order" options={SORTS} value={sort} onChange={onSort} /></div>
+  const head = (note: ReactNode) => <div className="deep-head" ref={box}><h2>Every option</h2><span className="muted">{note}</span><Segments label="Order" options={SORTS} value={sort} onChange={onSort} /></div>
   if (error) return <section className="stack">{head('')}<Failed error={error} retry={retry} /></section>
   if (!d) return <section className="stack">{head(`Adding up ${c.champion.name}’s most common lanes…`)}</section>
   const skills = ordered(d.skills.filter((s, i) => i === 0 || s.games >= FEW), sort)
@@ -131,14 +133,16 @@ const day = (at: number) => new Date(at).toLocaleDateString('en-US', { month: 's
 /** What the players with the most games on this champion built lately. */
 export function Ladder({ c, home }: { c: ChampionPage; home: Region | null }) {
   const [region, setRegion] = useState<Region>(() => REGIONS.find((r) => r === localStorage.getItem('ladder')) ?? home ?? 'NA')
-  const { data, error, loading, retry } = useLoad(() => window.companion.ladderGames(c.champion.name, region), `${c.champion.name}|${region}`)
+  const box = useRef<HTMLElement>(null)
+  const seen = useSeen(box)
+  const { data, error, loading, retry } = useLoad(() => (seen ? window.companion.ladderGames(c.champion.name, region) : Promise.resolve(null)), `${c.champion.name}|${region}|${seen}`)
   const games: LadderGame[] = data ?? []
   const wins = games.filter((g) => g.won).length
-  const seen = new Map<string, { item: Picture; games: number }>()
-  for (const g of games) for (const item of new Map(g.items.map((i) => [i.name, i])).values()) seen.set(item.name, { item, games: (seen.get(item.name)?.games ?? 0) + 1 })
-  const usual = [...seen.values()].sort((a, b) => b.games - a.games).slice(0, 8)
+  const tally = new Map<string, { item: Picture; games: number }>()
+  for (const g of games) for (const item of new Map(g.items.map((i) => [i.name, i])).values()) tally.set(item.name, { item, games: (tally.get(item.name)?.games ?? 0) + 1 })
+  const usual = [...tally.values()].sort((a, b) => b.games - a.games).slice(0, 8)
   return (
-    <section className="card">
+    <section className="card" ref={box}>
       <header><h3 title={`Recent ranked games by the players with the most ${c.champion.name} games on this server. OP.GG publishes the list.`}>One-trick builds</h3>
         <select value={region} aria-label="Server" onChange={(e) => { const r = e.target.value as Region; localStorage.setItem('ladder', r); setRegion(r) }}>{REGIONS.map((r) => <option key={r}>{r}</option>)}</select></header>
       {error ? <Failed error={error} retry={retry} /> : !data ? <p className="muted">Loading the top {c.champion.name} players’ games…</p> : !games.length ? <p className="muted">None of the top {c.champion.name} players on {region} has a recent ranked game on them.</p> : (
