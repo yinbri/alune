@@ -1,4 +1,4 @@
-import { type PointerEvent, useState } from 'react'
+import { type PointerEvent, useId, useState } from 'react'
 import type { GameDetail, GameTimeline } from '../../../shared/types'
 import { count, Img, pct } from '../cards/CardView'
 import { Icon } from '../icons'
@@ -14,6 +14,7 @@ const round = (n: number) => { const p = 10 ** Math.floor(Math.log10(n)); return
 /** Running totals by minute. The first line is solid and the second dashed. `even` centers it on zero. */
 function Chart({ title, minutes, lines, show = whole, even = false, top }: { title: string; minutes: number[]; lines: Line[]; show?: (n: number) => string; even?: boolean; top?: number }) {
   const [at, setAt] = useState<number | null>(null)
+  const id = useId()
   const last = minutes.length - 1, end = minutes[last] || 1, i = at ?? last
   const high = top ?? round(Math.max(1, ...lines.flatMap((l) => l.values.map(Math.abs))))
   const low = even ? -high : 0
@@ -27,14 +28,15 @@ function Chart({ title, minutes, lines, show = whole, even = false, top }: { tit
   return (
     <figure className="chart">
       <figcaption><b>{title}</b><span className="muted">{Math.floor(minutes[i]!)} min</span></figcaption>
-      <p className="chart-now">{lines.map((l, n) => <span key={n}>{lines.length > 1 && <i className={n ? 'dash' : 'solid'} />}{l.name && <span className="muted">{l.name}</span>}<b>{show(l.values[i]!)}</b></span>)}</p>
+      <p className="chart-now">{lines.map((l, n) => <span key={n}>{lines.length > 1 && <i className={n ? 'dash' : 'solid'} />}{l.name && <span className="muted">{l.name}</span>}<b className={even ? (l.values[i]! < 0 ? 'bad' : 'good') : ''}>{show(l.values[i]!)}</b></span>)}</p>
       <div className="chart-body">
         <div className="chart-y" aria-hidden="true">{[high, (high + low) / 2, low].map((v) => <span key={v}>{top === 1 ? pct(v, 0) : axis(v)}</span>)}</div>
         <div className="chart-plot" onPointerMove={move} onPointerLeave={() => setAt(null)} role="img" aria-label={`${title}. At the end: ${lines.map((l) => `${l.name} ${show(l.values[last]!)}`).join(', ')}`}>
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <path className="grid-line" d="M0 0H100M0 50H100M0 100H100" />
-            {lines[0] && <polygon points={`0,${y(0)} ${points(lines[0])} 100,${y(0)}`} />}
-            {[...lines].reverse().map((l, n) => <polyline key={n} className={lines.length > 1 && n === 0 ? 'dash' : ''} points={points(l)} />)}
+            {even && <><clipPath id={`${id}up`}><rect x="-5" y="-5" width="110" height="55" /></clipPath><clipPath id={`${id}down`}><rect x="-5" y="50" width="110" height="55" /></clipPath></>}
+            {(even ? ['up', 'down'] : ['']).map((part) => <g key={part} className={part} clipPath={part && `url(#${id}${part})`}>{lines[0] && <polygon points={`0,${y(0)} ${points(lines[0])} 100,${y(0)}`} />}{even && <polyline points={points(lines[0]!)} />}</g>)}
+            {!even && [...lines].reverse().map((l, n) => <polyline key={n} className={lines.length > 1 && n === 0 ? 'dash' : ''} points={points(l)} />)}
             {at !== null && <path className="cross" d={`M${x(i)} 0V100`} />}
           </svg>
           {at !== null && lines.map((l, n) => <i key={n} className={n ? 'dot-two' : ''} style={{ left: `${x(i)}%`, top: `${y(l.values[i]!)}%` }} />)}
@@ -80,10 +82,10 @@ function Minutes({ d, t }: { d: GameDetail; t: GameTimeline }) {
 }
 
 function Graphs({ d }: { d: GameDetail }) {
-  const { data, error, loading, retry } = useLoad(() => window.companion.gameTimeline(d.id), String(d.id))
+  const { data, error, loading, retry } = useLoad(async () => ({ line: await window.companion.gameTimeline(d.id) }), String(d.id))
   if (error) return <Failed error={error} retry={retry} />
   if (loading) return <p className="muted">Loading the graphs…</p>
-  if (data) return <Minutes d={d} t={data} />
+  if (data?.line) return <Minutes d={d} t={data.line} />
   return (
     <>
       <div className="charts"><Damage d={d} /></div>

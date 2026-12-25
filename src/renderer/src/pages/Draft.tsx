@@ -1,5 +1,5 @@
 import type { ChampSelect, Role, Seat } from '../../../shared/types'
-import { CardView, count, Img, pct, ROLE, TierMark } from '../cards/CardView'
+import { CardView, count, Img, pct, ROLE, RoleIcon, TierMark, tone } from '../cards/CardView'
 import { useLoad } from '../ui'
 
 const api = window.companion
@@ -9,7 +9,7 @@ function Counters({ name, role }: { name: string; role: Role }) {
   const { data, error } = useLoad(() => api.counterPicks(name, role), `${name}|${role}`)
   return (
     <span className="counter-list" aria-label={`Counters to ${name}`}>
-      {data?.slice(0, 3).map((c) => <span key={c.name} title={`${c.name} wins ${pct(1 - c.winRate, 0)} into ${name} (${count(c.games)} games)`}><Img of={c} size={28} />{pct(1 - c.winRate, 0)}</span>)}
+      {data?.slice(0, 3).map((c) => <span key={c.name} title={`${c.name} wins ${pct(1 - c.winRate, 0)} into ${name} (${count(c.games)} games)`}><Img of={c} size={28} /><b className={tone(1 - c.winRate)}>{pct(1 - c.winRate, 0)}</b></span>)}
       {(error || data?.length === 0) && <span className="muted">No counters yet</span>}
     </span>
   )
@@ -17,10 +17,10 @@ function Counters({ name, role }: { name: string; role: Role }) {
 
 const Face = ({ s, empty }: { s: Seat; empty: string }) => (
   <>
-    <span className="seat-top"><span className="label">{s.role ? ROLE[s.role] : ''}</span>{s.rate && <TierMark tier={s.rate.tier} />}</span>
+    <span className="seat-top"><span className="label">{s.role && <span className="role-tag"><RoleIcon role={s.role} />{ROLE[s.role]}</span>}</span>{s.rate && <TierMark tier={s.rate.tier} />}</span>
     {s.champion ? <Img of={s.champion} size={56} /> : <i className="no-pick" />}
     <b>{s.champion?.name ?? empty}</b>
-    <span className="muted">{s.rate ? `${pct(s.rate.winRate)} win` : '–'}</span>
+    <span className={`seat-rate ${s.rate ? tone(s.rate.winRate) : ''}`}>{s.rate ? pct(s.rate.winRate) : '–'}</span>
   </>
 )
 

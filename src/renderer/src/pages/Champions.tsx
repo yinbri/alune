@@ -97,7 +97,7 @@ function Detail({ view, all, go, ask, profile }: { view: View; all: ChampionRow[
     <div className={`page ${loading ? 'old' : ''}`}>
       <div>{back}</div>
       <header className="who"><img src={c.champion.icon} alt="" width={80} height={80} /><div><h1>{c.champion.name}</h1>
-        {roles.length > 1 ? <Segments label="Role" options={roles.map((id) => ({ id, label: ROLE[id] }))} value={c.role} onChange={(role) => { setEnemy(''); go({ tab: 'champions', champion: name, role }) }} /> : <p className="muted">{ROLE[c.role]}</p>}</div>
+        {roles.length > 1 ? <Segments label="Role" options={roles.map((id) => ROLE_OPTIONS.find((o) => o.id === id)!)} value={c.role} onChange={(role) => { setEnemy(''); go({ tab: 'champions', champion: name, role }) }} /> : <p className="muted">{ROLE[c.role]}</p>}</div>
         <select className="rank" value={rank} aria-label="Rank" onChange={(e) => { const r = e.target.value as RankGroup; localStorage.setItem('rank', r); setRank(r) }}>{RANKS.map((r) => <option key={r} value={r}>{RANK_LABEL[r]}</option>)}</select>
         <button className="ask" onClick={() => ask(`How do I play ${c.champion.name} ${ROLE[c.role].toLowerCase()}?`, { tab: 'champions', champion: name, role: c.role })}><Icon name="chat" />How do I play {c.champion.name}?</button></header>
       {c.stats ? (

@@ -10,6 +10,15 @@ export const TierMark = ({ tier }: { tier: number }) => <span className={`tier-m
 export const count = (n: number) => n.toLocaleString('en-US')
 export const ROLE: Record<Role, string> = { top: 'Top', jungle: 'Jungle', mid: 'Mid', adc: 'Bot', support: 'Support' }
 export const SMALL_SAMPLE = 500
+const ART = 'https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets/global/default'
+const FILE: Record<Role, string> = { top: 'top', jungle: 'jungle', mid: 'middle', adc: 'bottom', support: 'utility' }
+/** The game's own role icon. The role is always written nearby or in the tooltip. */
+export const RoleIcon = ({ role, size = 16 }: { role: Role; size?: number }) => <img className="art" src={`${ART}/svg/position-${FILE[role]}.svg`} alt="" title={ROLE[role]} width={size} height={size} />
+export const Crest = ({ tier, size = 24 }: { tier: string; size?: number }) => <img className="art" src={`${ART}/images/ranked-mini-crests/${tier.toLowerCase() || 'unranked'}.svg`} alt="" width={size} height={size} />
+export const Kda = ({ of: p }: { of: { kills: number; deaths: number; assists: number } }) => <span className="kda-text"><span className="good">{p.kills}</span> / <span className="bad">{p.deaths}</span> / <span className="helped">{p.assists}</span></span>
+/** Green from 50% up, red below. */
+export const tone = (winRate: number) => (winRate >= 0.5 ? 'good' : 'bad')
+const RoleTag = ({ role }: { role: Role }) => <span className="role-tag"><RoleIcon role={role} />{ROLE[role]}</span>
 
 export const Img = ({ of, size = 32 }: { of: Icon; size?: number }) => <img src={of.icon} alt={of.name} title={of.name} width={size} height={size} />
 export const Games = ({ games }: { games: number }) => (
@@ -28,7 +37,7 @@ export function WinBar({ rate, label }: { rate: { winRate: number; games?: numbe
 }
 
 /** Where the numbers come from, and any catch in reading them, shows when you point at the title. */
-const Frame = ({ title, side, meta, tip = meta && `Patch ${meta.patch} · ${meta.source}`, children }: { title: ReactNode; side?: string; meta?: { patch: string; source: string }; tip?: string; children: ReactNode }) => (
+const Frame = ({ title, side, meta, tip = meta && `Patch ${meta.patch} · ${meta.source}`, children }: { title: ReactNode; side?: ReactNode; meta?: { patch: string; source: string }; tip?: string; children: ReactNode }) => (
   <section className="card">
     <header><h3 title={tip}>{title}</h3>{side && <span className="side">{side}</span>}</header>
     {children}
@@ -46,11 +55,11 @@ const Set = ({ set, label }: { set: ItemSet; label?: string }) => (
 function Matchup({ c }: { c: MatchupCard }) {
   const h = c.headToHead
   return (
-    <Frame title={`${c.you.name} vs ${c.enemy.name}`} side={ROLE[c.role]} meta={c}>
+    <Frame title={`${c.you.name} vs ${c.enemy.name}`} side={<RoleTag role={c.role} />} meta={c}>
       <div className="versus">
         <Img of={c.you} size={72} />
         <div className="versus-mid">
-          {h ? <><strong className="hero">{pct(h.winRate)}</strong><span className="muted">{c.you.name} win rate</span><WinBar rate={h} label={`${c.you.name} into ${c.enemy.name}`} /><Games games={h.games} /></>
+          {h ? <><strong className={`hero ${tone(h.winRate)}`}>{pct(h.winRate)}</strong><span className="muted">{c.you.name} win rate</span><WinBar rate={h} label={`${c.you.name} into ${c.enemy.name}`} /><Games games={h.games} /></>
             : <span className="muted">OP.GG has no games for this matchup.</span>}
         </div>
         <Img of={c.enemy} size={72} />
@@ -63,7 +72,7 @@ function Matchup({ c }: { c: MatchupCard }) {
 
 function Table({ c, title }: { c: ChampionsCard | TierListCard; title: string }) {
   return (
-    <Frame title={title} side={ROLE[c.role]} meta={c}>
+    <Frame title={title} side={<RoleTag role={c.role} />} meta={c}>
       <table>
         <thead><tr><th>Champion</th><th className="wide">Win rate</th><th>Pick</th><th>Ban</th><th>Tier</th></tr></thead>
         <tbody>
@@ -119,7 +128,7 @@ function Imports({ c }: { c: BuildCard }) {
 }
 
 const Build = ({ c }: { c: BuildCard }) => (
-  <Frame title={<span className="champ"><Img of={c.champion} size={36} />{c.champion.name}{c.against && ` into ${c.against.name}`}</span>} side={ROLE[c.role]} meta={c}>
+  <Frame title={<span className="champ"><Img of={c.champion} size={36} />{c.champion.name}{c.against && ` into ${c.against.name}`}</span>} side={<RoleTag role={c.role} />} meta={c}>
     <Imports c={c} />
     {c.runes && <div className="runes">{c.runes.page ? <Runes page={c.runes.page} /> : <p><b>{c.runes.names[0]}</b> · {c.runes.names.slice(1).join(' · ')}</p>}<p className="muted">{pct(c.runes.winRate)} · <Games games={c.runes.games} /></p></div>}
     {c.skillOrder.length > 0 && <div className="skills"><p><b>Max</b> {c.skillOrder.join(' → ')}</p>{c.skillPath && <SkillPath order={c.skillPath.order} />}</div>}

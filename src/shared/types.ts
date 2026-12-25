@@ -112,6 +112,8 @@ export interface GameRow {
   vision: number | null
   /** Your share of the team's kills you had a part in, 0 to 1. */
   killShare: number; items: Icon[]
+  /** Everyone's champions, your team first. */
+  lineup: Icon[][]
 }
 export type PlayerRow = Pick<GameRow, 'champion' | 'level' | 'kills' | 'deaths' | 'assists' | 'cs' | 'gold' | 'damage' | 'vision' | 'items'> & { you: boolean }
 export interface GameDetail { id: number; teams: { yours: boolean; won: boolean; kills: number; gold: number; dragons: number; barons: number; turrets: number; players: PlayerRow[] }[] }

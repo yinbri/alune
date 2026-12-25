@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 import { type ReactNode, useCallback, useEffect, useId, useState } from 'react'
 import { ROLES, type Role } from '../../shared/types'
-import { ROLE } from './cards/CardView'
+import { ROLE, RoleIcon } from './cards/CardView'
 import { SPRING } from './motion'
 
 export const message = (e: unknown) => (e as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
@@ -24,20 +24,20 @@ export const Failed = ({ error, retry }: { error: string; retry(): void }) => (
 )
 
 /** A row of choices where one is on. */
-export function Segments<T extends string>({ label, options, value, onChange }: { label: string; options: readonly { id: T; label: string }[]; value: T; onChange: (v: NoInfer<T>) => void }) {
+export function Segments<T extends string>({ label, options, value, onChange }: { label: string; options: readonly { id: T; label: string; icon?: ReactNode }[]; value: T; onChange: (v: NoInfer<T>) => void }) {
   const name = useId()
   return (
     <fieldset className="segments"><legend className="sr">{label}</legend>
       {options.map((o) => (
         <label key={o.id} className={o.id === value ? 'on' : ''}>
           {o.id === value && <motion.span layoutId={name} className="segment-bg" transition={SPRING} />}
-          <input type="radio" className="sr" name={name} checked={o.id === value} onChange={() => onChange(o.id)} /><span>{o.label}</span>
+          <input type="radio" className="sr" name={name} checked={o.id === value} onChange={() => onChange(o.id)} /><span className="segment-text">{o.icon}{o.label}</span>
         </label>
       ))}
     </fieldset>
   )
 }
-export const ROLE_OPTIONS = ROLES.map((id) => ({ id, label: ROLE[id] }))
+export const ROLE_OPTIONS = ROLES.map((id) => ({ id, label: ROLE[id], icon: <RoleIcon role={id} /> as ReactNode }))
 
 /** The role you last looked at, remembered between visits. */
 export function useRole(): [Role, (r: Role) => void] {

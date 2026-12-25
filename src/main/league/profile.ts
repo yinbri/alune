@@ -320,6 +320,7 @@ export class PlayerProfile {
         id: g.id, playedAt: g.playedAt, queue: g.queue, ranked: g.queueId === 420 || g.queueId === 440, duration: g.duration, patch: g.patch, result: g.remake ? 'remake' : p.win ? 'win' : 'loss',
         champion: await look.champion(p.champion), level: p.level, kills: p.kills, deaths: p.deaths, assists: p.assists, cs: p.cs, gold: p.gold, damage: p.damage, vision: p.vision,
         killShare: teamKills ? Math.min(1, (p.kills + p.assists) / teamKills) : 0, items: await look.items(p.items),
+        lineup: await Promise.all([true, false].map((ours) => Promise.all(g.players.filter((x) => (x.team === p.team) === ours).map((x) => look.champion(x.champion))))),
       }
     }))
     return {

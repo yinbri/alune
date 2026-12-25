@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { type Icon as Picture, type Profile, type Rate, type Role, ROLES, type TierRow, type View } from '../../../shared/types'
-import { count, Img, pct, ROLE, share, TierMark, WinBar } from '../cards/CardView'
+import { count, Img, pct, ROLE, RoleIcon, share, TierMark, WinBar } from '../cards/CardView'
 import { Icon } from '../icons'
 import { Failed, Page, ROLE_OPTIONS, Segments, useLoad, useRole } from '../ui'
 
@@ -84,7 +84,7 @@ export function Tiers({ view, go, profile }: { view: View; go(v: View): void; pr
                 <tr key={r.name + r.role} onClick={() => open(r)}>
                   <td className="place"><span className="muted">{r.place}</span><Moved by={r.moved} /></td>
                   <td><button className="champ" onClick={(e) => { e.stopPropagation(); open(r) }}><Img of={r} size={32} />{r.name}</button></td>
-                  {mixed && <td className="muted">{ROLE[r.role]}</td>}
+                  {mixed && <td className="muted"><span className="role-tag"><RoleIcon role={r.role} />{ROLE[r.role]}</span></td>}
                   {COLUMNS.map((c) => <td key={c.key} className={c.key}>{cell(r, c.key)}</td>)}
                   <td className="counters"><WeakAgainst name={r.name} role={r.role} /></td>
                   {mine.size > 0 && <td className="yours">{you ? `${you.wins}W ${you.games - you.wins}L` : <span className="muted">–</span>}</td>}

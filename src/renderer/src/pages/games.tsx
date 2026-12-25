@@ -1,6 +1,9 @@
 import { type ReactNode, useState } from 'react'
 import type { GameDetail, GameRow, PlayerRow } from '../../../shared/types'
-import { Img } from '../cards/CardView'
+import { Img, Kda } from '../cards/CardView'
+import baron from '../assets/riot/baron.png'
+import dragon from '../assets/riot/dragon.png'
+import tower from '../assets/riot/tower.png'
 import { Icon } from '../icons'
 import { Failed, useLoad } from '../ui'
 import { Analytics } from './analytics'
@@ -24,7 +27,7 @@ function Player({ p, kills }: { p: PlayerRow; kills: number }) {
     <div className={`player ${p.you ? 'you' : ''}`}>
       <span className="face-level"><Img of={p.champion} size={44} /><small title={`Level ${p.level}`}>{p.level}</small></span>
       <b className="player-name">{p.champion.name}</b>
-      <span className="player-stats"><b>{p.kills} / {p.deaths} / {p.assists}</b><span className="muted">{p.cs} CS · {short(p.gold)} gold</span><span className="muted">{kills ? Math.round(Math.min(1, (p.kills + p.assists) / kills) * 100) : 0}% KP{p.vision !== null && ` · ${p.vision} vision`}</span></span>
+      <span className="player-stats"><b><Kda of={p} /></b><span className="muted">{p.cs} CS · {short(p.gold)} gold</span><span className="muted">{kills ? Math.round(Math.min(1, (p.kills + p.assists) / kills) * 100) : 0}% KP{p.vision !== null && ` · ${p.vision} vision`}</span></span>
       <span className="player-items">{Array.from({ length: Math.max(8, p.items.length) }, (_, n) => (p.items[n] ? <Img key={n} of={p.items[n]} size={24} /> : <i key={n} />))}</span>
     </div>
   )
@@ -36,12 +39,12 @@ function Board({ d, g }: { d: GameDetail; g: GameRow }) {
   return (
     <div className="scoreboard">
       <div className="score-heads">
-        {d.teams.map((t, i) => <p key={i}><b>{g.result === 'remake' ? 'Remake' : t.won ? 'Victory' : 'Defeat'}</b><span>{sum(t, 'kills')} / {sum(t, 'deaths')} / {sum(t, 'assists')}</span></p>)}
+        {d.teams.map((t, i) => <p key={i}><b className={g.result === 'remake' ? '' : t.won ? 'good' : 'bad'}>{g.result === 'remake' ? 'Remake' : t.won ? 'Victory' : 'Defeat'}</b><span>{sum(t, 'kills')} / {sum(t, 'deaths')} / {sum(t, 'assists')}</span></p>)}
       </div>
       <div className="score-teams">
         {d.teams.map((t, i) => <section key={i} aria-label={t.yours ? 'Your team' : 'Enemy team'}>
           {t.players.map((p, n) => <Player key={n} p={p} kills={t.kills} />)}
-          <p className="muted">{short(t.gold)} gold · {some(t.turrets, 'turret')} · {some(t.dragons, 'dragon')} · {some(t.barons, 'Baron')}</p>
+          <p className="muted took"><span>{short(t.gold)} gold</span>{([[tower, t.turrets, 'turret'], [dragon, t.dragons, 'dragon'], [baron, t.barons, 'Baron']] as const).map(([src, n, one]) => <span key={one} title={some(n, one)}><img src={src} alt={one} width={18} height={18} />{n}</span>)}</p>
         </section>)}
       </div>
     </div>
@@ -66,10 +69,11 @@ export function GameItem({ g, open, onToggle, onAsk }: { g: GameRow; open: boole
       <button className="game-row" onClick={onToggle} aria-expanded={open}>
         <span className="game-result"><span className="badge">{RESULT[g.result]}</span><span className="muted">{ago(g.playedAt)}</span></span>
         <span className="champ"><Img of={g.champion} size={44} /><span className="two"><b>{g.champion.name}</b><span className="muted">{g.queue}</span></span></span>
-        <span className="two"><b>{g.kills} / {g.deaths} / {g.assists}</b><span className="muted">{ratio(g)} KDA</span></span>
+        <span className="two"><b><Kda of={g} /></b><span className="muted">{ratio(g)} KDA</span></span>
         <span className="two mid-only"><b>{g.cs} CS</b><span className="muted">{one(g.cs / (g.duration / 60))} a minute</span></span>
         <span className="two wide-only"><b>{Math.round(g.killShare * 100)}%</b><span className="muted">of team kills</span></span>
         <span className="icons wide-only">{g.items.map((x, n) => <Img key={n} of={x} size={26} />)}</span>
+        <span className="lineup">{g.lineup.map((t, i) => <span key={i}>{t.map((x, n) => <Img key={n} of={x} size={20} />)}</span>)}</span>
         <span className="chevron"><Icon name="down" /></span>
       </button>
       {open && <div className="game-detail"><Detail g={g}>

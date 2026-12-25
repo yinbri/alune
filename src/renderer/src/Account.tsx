@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { type Profile, REGIONS, type Region } from '../../shared/types'
+import { Crest } from './cards/CardView'
 import { Icon } from './icons'
 import { ago } from './pages/games'
 import { message } from './ui'
@@ -14,7 +15,7 @@ export function AccountButton({ profile: p, onOpen }: { profile: Profile | null;
   return (
     <button className="account" onClick={onOpen} title={label} aria-haspopup="dialog">
       {p ? <img src={p.icon} alt="" width={32} height={32} /> : <span className="no-face"><Icon name="person" /></span>}
-      <span className="two"><b>{p ? p.name : 'Link Riot account'}</b>{p && <span className="muted">{p.link?.checking ? 'Updating…' : rankName(p.ranks[0] ?? { tier: '', division: '' })}</span>}</span>
+      <span className="two"><b>{p ? p.name : 'Link Riot account'}</b>{p && <span className="muted role-tag">{!p.link?.checking && <Crest tier={p.ranks[0]?.tier ?? ''} size={16} />}{p.link?.checking ? 'Updating…' : rankName(p.ranks[0] ?? { tier: '', division: '' })}</span>}</span>
     </button>
   )
 }

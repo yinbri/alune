@@ -1,5 +1,5 @@
 import type { ChampSelect, ChampionRow, GameState, TeamState, View } from '../../../shared/types'
-import { CardView, clock, count, Img, ROLE } from '../cards/CardView'
+import { CardView, clock, count, Img, Kda, ROLE, RoleIcon } from '../cards/CardView'
 import { Draft } from './Draft'
 import { Empty, Page, useLoad } from '../ui'
 
@@ -13,8 +13,8 @@ const Side = ({ t, title, you, icons }: { t: TeamState; title: string; you?: str
         const icon = icons.get(p.champion)
         return (
           <tr key={p.champion} className={p.champion === you ? 'you' : ''}>
-            <td><span className="champ">{icon && <Img of={icon} size={32} />}<span className="two"><b>{p.champion}</b><span className="muted">{p.respawnIn > 0 ? `Dead, back in ${Math.ceil(p.respawnIn)}s` : p.role && ROLE[p.role]}</span></span></span></td>
-            <td>{p.level}</td><td>{p.kills}/{p.deaths}/{p.assists}</td><td>{p.cs}</td><td>{count(p.itemGold)}</td>
+            <td><span className="champ">{icon && <Img of={icon} size={32} />}<span className="two"><b>{p.champion}</b><span className="muted">{p.respawnIn > 0 ? `Dead, back in ${Math.ceil(p.respawnIn)}s` : p.role && <span className="role-tag"><RoleIcon role={p.role} size={13} />{ROLE[p.role]}</span>}</span></span></span></td>
+            <td>{p.level}</td><td><Kda of={p} /></td><td>{p.cs}</td><td>{count(p.itemGold)}</td>
           </tr>
         )
       })}</tbody></table>

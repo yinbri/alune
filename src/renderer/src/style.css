@@ -1,4 +1,4 @@
-/* Black, white and soft grays. The only color is the mascot and Riot's champion and item art. */
+/* Black, white and soft grays, with color only where it means something: won or lost, your team or theirs. */
 :root {
   color-scheme: light dark;
   --bg: light-dark(#ffffff, #181818);
@@ -12,7 +12,11 @@
   --text: light-dark(#1a1a1a, #f4f4f4);
   --muted: light-dark(#626262, #a1a1a1);
   --on-text: light-dark(#ffffff, #181818);
-  --stripes: repeating-linear-gradient(-45deg, var(--text) 0 1.5px, transparent 1.5px 4.5px);
+  --win: light-dark(#12703a, #4ccb7f);
+  --loss: light-dark(#c02b2b, #f27777);
+  --assist: light-dark(#a05300, #f0a850);
+  --ours: light-dark(#1f74d1, #3d8fe0);
+  --theirs: light-dark(#d43c3c, #e65555);
   --mono: 'Geist Mono Variable', ui-monospace, Consolas, monospace;
   --ease: cubic-bezier(.23, 1, .32, 1);
   font: 400 .9375rem/1.5 'Geist Variable', 'Segoe UI', system-ui, sans-serif;
@@ -178,7 +182,12 @@ main.chat-tab { overflow: hidden; scrollbar-gutter: auto; }
 .lines b { font-weight: 500; font-variant-numeric: tabular-nums; }
 .lines .rate { margin-left: auto; width: 128px; font-variant-numeric: tabular-nums; } .lines .badge, .lines .end { margin-left: auto; font-variant-numeric: tabular-nums; }
 .badge { display: inline-block; min-width: 52px; padding: 2px 8px; border: 1px solid var(--line-strong); border-radius: 6px; font-size: .8125rem; font-weight: 500; text-align: center; }
-.badge.win, .game.win .badge { background: var(--text); border-color: var(--text); color: var(--on-text); }
+.badge.win, .game.win .badge { background: color-mix(in srgb, var(--win) 12%, transparent); border-color: transparent; color: var(--win); }
+.badge.loss, .game.loss .badge { background: color-mix(in srgb, var(--loss) 12%, transparent); border-color: transparent; color: var(--loss); }
+.good { color: var(--win); } .bad { color: var(--loss); } .helped { color: var(--assist); } .kda-text { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.art { background: none !important; outline: 0 !important; border-radius: 0 !important; flex: none; } .role-tag, .segment-text { display: inline-flex; align-items: center; gap: 6px; } .rank-value { display: inline-flex; align-items: center; gap: 8px; }
+.tags { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; } .tags li { padding: 1px 9px; border: 1px solid var(--line-strong); border-radius: 6px; font-size: .8125rem; font-weight: 500; } .tags .good { border-color: var(--win); } .tags .bad { border-color: var(--loss); }
+.recent-items { margin-left: auto; } .recent-items ~ .badge { margin-left: 12px; } .lineup { display: none; gap: 3px; } .lineup > span { display: flex; gap: 3px; } .game .lineup img { border-radius: 5px; }
 .badge.remake, .game.remake .badge { border-color: var(--line); color: var(--muted); }
 .banner { justify-content: flex-start; gap: 12px; padding: 14px 18px; border-radius: 14px; border-color: var(--text); } .banner-go { margin-left: auto; font-weight: 500; }
 .empty { display: grid; gap: 8px; justify-items: center; text-align: center; padding: 56px 24px; border: 1px dashed var(--line-strong); border-radius: 16px; }
@@ -188,9 +197,9 @@ main.chat-tab { overflow: hidden; scrollbar-gutter: auto; }
 .grid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
 .grid button { display: grid; justify-items: center; gap: 8px; width: 100%; padding: 12px 4px 10px; background: none; border-color: transparent; font-size: .8125rem; border-radius: 14px; }
 .grid img { border-radius: 14px; background: var(--raised); } .grid span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Darker means stronger, and the label says the same thing. */
+/* The label always says the same thing as the color. */
 .tier-mark { display: inline-grid; place-items: center; min-width: 26px; height: 22px; padding: 0 5px; border-radius: 6px; border: 1px solid var(--line-strong); font-size: .75rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0; line-height: 1; }
-.tier-mark.t0, .tier-mark.t1 { background: var(--text); border-color: var(--text); color: var(--on-text); } .tier-mark.t1 { opacity: .82; } .tier-mark.t4, .tier-mark.t5 { border-color: var(--line); color: var(--muted); }
+.tier-mark.t0, .tier-mark.t1, .tier-mark.t2 { border-color: transparent; color: var(--on-text); } .tier-mark.t0 { background: var(--assist); } .tier-mark.t1 { background: var(--win); } .tier-mark.t2 { background: light-dark(#1f66b8, #5aa5ee); } .tier-mark.t4, .tier-mark.t5 { border-color: var(--line); color: var(--muted); }
 .stat .tier-mark { min-width: 34px; height: 28px; font-size: 1rem; border-radius: 8px; }
 .moved { display: inline-flex; align-items: center; gap: 2px; font-size: .6875rem; color: var(--muted); font-variant-numeric: tabular-nums; } .moved > span:first-child { display: grid; }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; } .tools > p { margin-left: auto; }
@@ -223,7 +232,7 @@ tr.you td { background: var(--raised); } tr.you td:first-child { box-shadow: ins
 .played img, .game img { border-radius: 8px; background: var(--raised); }
 .match-list { list-style: none; padding: 0; display: grid; gap: 8px; }
 .game { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; }
-.game.loss { background: var(--bg); }
+.game.win { box-shadow: inset 3px 0 var(--win); } .game.loss { box-shadow: inset 3px 0 var(--loss); }
 .game-row { display: grid; grid-template-columns: 84px minmax(150px, 1.3fr) minmax(96px, 1fr) minmax(84px, .8fr) minmax(90px, .8fr) 214px 20px; align-items: center; gap: 14px; width: 100%; padding: 12px 16px; border: 0; border-radius: 0; background: none; text-align: left; }
 .game-row:active { scale: 1 !important; }
 .game-result { display: grid; gap: 4px; justify-items: start; }
@@ -243,29 +252,33 @@ tr.you td { background: var(--raised); } tr.you td:first-child { box-shadow: ins
 .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 28px; }
 .chart { margin: 0; min-width: 0; display: grid; gap: 6px; align-content: start; } .chart figcaption { display: flex; justify-content: space-between; align-items: baseline; } .chart figcaption b { font-weight: 500; }
 .chart-now { display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: .875rem; font-variant-numeric: tabular-nums; } .chart-now > span { display: inline-flex; align-items: center; gap: 6px; } .chart-now b { font-weight: 500; }
-.chart-now i { width: 16px; border-top: 2px solid var(--text); } .chart-now i.dash { border-top: 2px dashed var(--line-strong); } .chart-now i.block { width: 12px; height: 8px; border: 1px solid var(--text); border-radius: 2px; background: var(--text); } .chart-now i.block.theirs { background: var(--stripes); }
+.chart-now i { width: 16px; border-top: 2px solid var(--ours); } .chart-now i.dash { border-top: 2px dashed var(--theirs); } .chart-now i.block { width: 12px; height: 8px; border: 0; border-radius: 2px; background: var(--ours); } .chart-now i.block.theirs { background: var(--theirs); }
 .chart-body { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 8px; padding-top: 8px; font-size: .6875rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .chart-y { display: flex; flex-direction: column; justify-content: space-between; text-align: right; margin: -.5em 0; line-height: 1; } .chart-x { grid-column: 2; position: relative; height: 1.2em; } .chart-x span { position: absolute; translate: -50% 0; } .chart-x span:first-child { translate: 0 0; }
 .chart-plot { position: relative; height: 132px; } .chart-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .chart-plot :is(path, polyline) { fill: none; vector-effect: non-scaling-stroke; } .chart-plot .grid-line { stroke: var(--line); } .chart-plot .cross { stroke: var(--line-strong); }
-.chart-plot polyline { stroke: var(--text); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; } .chart-plot polyline.dash { stroke: var(--line-strong); stroke-dasharray: 5 5; } .chart-plot polygon { fill: var(--text); opacity: .07; }
-.chart-plot > i { position: absolute; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--text); box-shadow: 0 0 0 2px var(--surface); } .chart-plot > i.dot-two { background: var(--line-strong); }
-.bars { list-style: none; padding: 4px 0 0; display: grid; gap: 4px; font-size: .75rem; font-variant-numeric: tabular-nums; } .bars li { display: grid; grid-template-columns: 20px minmax(0, 1fr) 48px; gap: 8px; align-items: center; } .bars li > span:last-child { color: var(--muted); text-align: right; } .bars li > .on { color: var(--text) !important; font-weight: 600; } .bars img { border-radius: 5px !important; } .bar-line i { display: block; height: 10px; border: 1px solid var(--text); background: var(--text); border-radius: 0 4px 4px 0; } .bar-line i.theirs { background: var(--stripes); }
+.chart-plot polyline { stroke: var(--ours); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; } .chart-plot polyline.dash { stroke: var(--theirs); stroke-dasharray: 5 5; } .chart-plot polygon { fill: var(--ours); opacity: .14; } .chart-plot .down polyline { stroke: var(--theirs); } .chart-plot .down polygon { fill: var(--theirs); }
+.chart-plot > i { position: absolute; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--ours); box-shadow: 0 0 0 2px var(--surface); } .chart-plot > i.dot-two { background: var(--theirs); }
+.bars { list-style: none; padding: 4px 0 0; display: grid; gap: 4px; font-size: .75rem; font-variant-numeric: tabular-nums; } .bars li { display: grid; grid-template-columns: 20px minmax(0, 1fr) 48px; gap: 8px; align-items: center; } .bars li > span:last-child { color: var(--muted); text-align: right; } .bars li > .on { color: var(--text) !important; font-weight: 600; } .bars img { border-radius: 5px !important; } .bar-line i { display: block; height: 10px; background: var(--ours); border-radius: 0 4px 4px 0; } .bar-line i.theirs { background: var(--theirs); } .took { display: flex; gap: 14px; } .took > span { display: inline-flex; align-items: center; gap: 4px; } .took img { background: none; } .score-teams > section + section > .took { justify-content: flex-end; }
+.seat-rate { font-size: .875rem; font-weight: 500; font-variant-numeric: tabular-nums; } .counter-list b { margin: 0; font-size: .75rem; }
 
 /* Champ select */
 .draft { display: grid; gap: 20px; align-items: start; } .draft > * { min-width: 0; } .draft h2 { font-size: 1.0625rem; } .draft section.stack { gap: 10px; }
 .seats { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .seat { min-width: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; } .seat.you, .seat.lane { border-color: var(--text); }
-.seat > button, .seat:not(:has(> button)) { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 10px 8px 12px; text-align: center; } .seat > button { width: 100%; border: 0; border-radius: 0; background: none; } .seat > button:disabled { color: inherit; } .seat > button:active { scale: 1 !important; }
+.seat > button, .seat:not(:has(> button)) { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 4px; padding: 10px 8px 12px; text-align: center; } .seat > button { width: 100%; border: 0; border-radius: 0; background: none; } .seat > button:disabled { color: inherit; } .seat > button:active { scale: 1 !important; }
 .seat-top { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 22px; } .seat b { max-width: 100%; margin-top: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; font-size: .875rem; } .seat img { display: block; border-radius: 12px; background: var(--raised); }
 .no-pick { width: 56px; height: 56px; border: 1px dashed var(--line-strong); border-radius: 12px; }
 .counter-list { display: flex; justify-content: center; gap: 6px; min-height: 63px; padding: 8px 4px 10px; border-top: 1px solid var(--line); font-size: .75rem; font-variant-numeric: tabular-nums; } .counter-list > span { display: grid; justify-items: center; align-content: start; gap: 2px; } .counter-list img { border-radius: 7px; }
+@container main (min-width: 1040px) { .lineup { display: grid; } .game-row { grid-template-columns: 84px minmax(140px, 1.2fr) minmax(96px, .9fr) minmax(84px, .7fr) minmax(90px, .7fr) 210px 112px 20px; } }
+@container main (max-width: 1000px) { .recent-items { display: none; } }
+@container main (max-width: 520px) { .segment-text .art { display: none; } }
 @container main (min-width: 1000px) { .draft.with-build { grid-template-columns: minmax(0, 1fr) 384px; } .dock-build .card { padding: 16px; } .dock-build .rune-page { gap: 12px 16px; } .dock-build .rune-row img { width: 26px; height: 26px; } .dock-build .set { flex-wrap: wrap; } }
 @container main (max-width: 900px) {
   .player { grid-template-columns: 44px minmax(0, 1fr) 108px; } .player-name { display: none; } .player-stats { justify-items: start; } .score-teams > section + section .player-stats { justify-items: end; }
   .wide-only { display: none !important; }
   .game-row { grid-template-columns: 84px minmax(140px, 1.3fr) minmax(90px, 1fr) minmax(80px, .8fr) 20px; }
 }
-@container main (max-width: 640px) { .score-heads, .score-teams { grid-template-columns: minmax(0, 1fr); gap: 20px; } .score-heads { grid-template-columns: repeat(2, minmax(0, 1fr)); } .score-teams > section + section :is(.player, p) { direction: ltr; text-align: left; } .score-teams > section + section .player-stats { justify-items: start; } .seats { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); } }
+@container main (max-width: 640px) { .score-heads, .score-teams { grid-template-columns: minmax(0, 1fr); gap: 20px; } .score-heads { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; } .score-heads p { gap: 8px; font-size: .8125rem; white-space: nowrap; } .score-teams > section + section > .took { justify-content: flex-start; } .score-teams > section + section :is(.player, p) { direction: ltr; text-align: left; } .score-teams > section + section .player-stats { justify-items: start; } .seats { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); } }
 @container main (max-width: 760px) { .split { grid-template-columns: minmax(0, 1fr); } .who .ask { margin-left: 0; } }
 /* Six tiles break into even rows. */
 .stats:has(> :nth-child(6)) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
@@ -297,8 +310,8 @@ tr.you td { background: var(--raised); } tr.you td:first-child { box-shadow: ins
 .winbar { position: relative; width: 100%; height: 8px; border-radius: 4px; background: var(--raised); }
 .winbar::after { content: ''; position: absolute; left: calc(50% - 1px); top: -3px; width: 2px; height: 14px; background: var(--muted); }
 .fill { position: absolute; top: 0; height: 100%; }
-.fill.above { background: var(--text); border-radius: 0 4px 4px 0; transform-origin: left; }
-.fill.below { background: var(--line-strong); border-radius: 4px 0 0 4px; transform-origin: right; }
+.fill.above { background: var(--win); border-radius: 0 4px 4px 0; transform-origin: left; }
+.fill.below { background: var(--loss); border-radius: 4px 0 0 4px; transform-origin: right; }
 .small-sample { white-space: nowrap; font-style: normal; color: var(--text); text-decoration: underline dotted; text-underline-offset: 3px; }
 .set { display: flex; align-items: center; gap: 12px; }
 .set > :last-child { text-align: right; }
@@ -326,8 +339,8 @@ del { color: var(--muted); } ins { text-decoration: none; font-weight: 500; }
 .gold p { display: flex; align-items: baseline; gap: 8px; }
 .gold b { font-size: 1.25rem; font-weight: 500; letter-spacing: -.02em; line-height: 1.1; }
 .goldbar { display: flex; gap: 2px; height: 10px; }
-.mine { background: var(--text); border-radius: 5px 0 0 5px; }
-.theirs { background: var(--stripes); border: 1px solid var(--text); border-radius: 0 5px 5px 0; }
+.mine { background: var(--ours); border-radius: 5px 0 0 5px; }
+.theirs { background: var(--theirs); border-radius: 0 5px 5px 0; }
 .teams td { width: 38%; } .teams td:last-child { text-align: right; padding-right: 0; } .teams th { text-align: center; }
 .teams thead td { border: 0; } .teams tbody th { border-top: 1px solid var(--line); padding: 7px 0; vertical-align: middle; }
 .sums td:last-child { text-align: right; padding-right: 0; }
