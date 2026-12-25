@@ -1,12 +1,14 @@
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { type Attr, type Data, evaluate, fill, format, type Node, parseAnswer, type Tag, trimUnfinished, type Value } from '../../shared/answer'
+import { compile } from '../../shared/jsx'
 import type { Message, Pictures } from '../../shared/types'
 import { CardView, count, Img, pct, SMALL_SAMPLE, WinBar } from './cards/CardView'
+import { Drawn } from './jsx/Drawn'
 import { Text } from './Text'
 import { Segments } from './ui'
 
-type Entry = Record<string, unknown> & { name?: unknown; icon?: unknown }
-const isEntry = (x: unknown): x is Entry => typeof x === 'object' && x !== null && !Array.isArray(x)
+export type Entry = Record<string, unknown> & { name?: unknown; icon?: unknown }
+export const isEntry = (x: unknown): x is Entry => typeof x === 'object' && x !== null && !Array.isArray(x)
 
 let loading: Promise<Pictures> | undefined
 const Pics = createContext<Pictures | null>(null)
@@ -32,7 +34,7 @@ export function Mention({ kind, name }: { kind: 'champ' | 'item'; name: string }
 }
 
 const LABEL: Record<string, string> = { winRate: 'Win rate', pickRate: 'Pick', banRate: 'Ban', versusAverage: 'vs average', games: 'Games', kda: 'KDA', csPerMinute: 'CS/min', goldPerMinute: 'Gold/min', damagePerMinute: 'Damage/min', killShare: 'Kill share', placesGained: 'Moved' }
-const label = (key: string) => (Object.hasOwn(LABEL, key) ? LABEL[key]! : key.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()))
+export const label = (key: string) => (Object.hasOwn(LABEL, key) ? LABEL[key]! : key.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()))
 
 interface Shared { data: Data; vars: Data; set(name: string, value: unknown): void; live: boolean }
 const text = (a: Attr | undefined, data: Data) => (a === undefined ? '' : 'text' in a ? fill(a.text, data) : format(evaluate(a.formula, data)))
@@ -42,9 +44,9 @@ const list = (a: Attr | undefined, data: Data): Entry[] => {
 }
 const plainText = (a: Attr | undefined) => (a && 'text' in a ? a.text : '')
 const named = (a: Attr | undefined) => (/^[a-z_]\w*$/i.test(plainText(a)) ? plainText(a) : '')
-const cell = (e: Entry, key: string) => format({ value: Object.hasOwn(e, key) ? e[key] : undefined, key, known: true })
-const few = (key: string | undefined, n: unknown) => key === 'games' && typeof n === 'number' && n < SMALL_SAMPLE
-const Name = ({ e, size = 24 }: { e: Entry; size?: number }) => (
+export const cell = (e: Entry, key: string) => format({ value: Object.hasOwn(e, key) ? e[key] : undefined, key, known: true })
+export const few = (key: string | undefined, n: unknown) => key === 'games' && typeof n === 'number' && n < SMALL_SAMPLE
+export const Name = ({ e, size = 24 }: { e: Entry; size?: number }) => (
   <span className="champ">{typeof e.icon === 'string' && <Img of={{ name: String(e.name ?? ''), icon: e.icon }} size={size} />}<span>{String(e.name ?? '')}</span></span>
 )
 
@@ -80,7 +82,7 @@ function StatBlock({ n, data }: { n: Tag; data: Data }) {
   )
 }
 
-function Bars({ rows, of }: { rows: Entry[]; of: string }) {
+export function Bars({ rows, of }: { rows: Entry[]; of: string }) {
   const numbers = rows.map((r) => (typeof r[of] === 'number' ? r[of] : 0))
   const top = Math.max(...numbers.map(Math.abs), 1e-9)
   return (
@@ -93,7 +95,7 @@ function Bars({ rows, of }: { rows: Entry[]; of: string }) {
   )
 }
 
-function Line({ rows, of }: { rows: Entry[]; of: string }) {
+export function Line({ rows, of }: { rows: Entry[]; of: string }) {
   const [at, setAt] = useState<number | null>(null)
   const points = rows.filter((r) => typeof r[of] === 'number')
   if (points.length < 2) return null
@@ -162,6 +164,9 @@ function Nodes({ nodes, path, s }: { nodes: Node[]; path: string; s: Shared }) {
   })
 }
 
+const credit = (d: unknown) => (isEntry(d) && typeof d.source === 'string' ? [`${typeof d.patch === 'string' ? `Patch ${d.patch} · ` : ''}${d.source}`] : [])
+/** The looked-up facts that an answer's own code mentions. */
+const mentioned = (said: string, data: Data) => [...new Set((said.match(/[a-z_]\w*/gi) ?? []).flatMap((w) => (Object.hasOwn(data, w) ? credit(data[w]) : [])))]
 const sources = (nodes: Node[], data: Data) => {
   const used = new Set<string>()
   const read = (f: string) => { for (const w of f.match(/[a-z_]\w*/gi) ?? []) if (Object.hasOwn(data, w)) used.add(w) }
@@ -171,15 +176,16 @@ const sources = (nodes: Node[], data: Data) => {
     n.children.forEach(visit)
   }
   nodes.forEach(visit)
-  return [...new Set([...used].flatMap((k) => { const d = data[k]; return isEntry(d) && typeof d.source === 'string' ? [`${typeof d.patch === 'string' ? `Patch ${d.patch} · ` : ''}${d.source}`] : [] }))]
+  return [...new Set([...used].flatMap((k) => credit(data[k])))]
 }
 
 function Written({ said, data, live }: { said: string; data: Data; live: boolean }) {
   const [vars, setVars] = useState<Data>({})
-  const nodes = useMemo(() => parseAnswer(live ? trimUnfinished(said) : said), [said, live])
+  const program = useMemo(() => compile(said, live), [said, live])
+  const nodes = useMemo(() => (program ? parseAnswer(program.lead) : parseAnswer(live ? trimUnfinished(said) : said)), [program, said, live])
   const all = useMemo(() => withControls(nodes, data, vars), [nodes, data, vars])
-  const from = live ? [] : sources(nodes, data)
-  return <><Nodes nodes={nodes} path="" s={{ data: all, vars, set: (k, v) => setVars((o) => ({ ...o, [k]: v })), live }} />{from.length > 0 && <p className="muted a-source">{from.join(', ')}</p>}</>
+  const from = live ? [] : program ? mentioned(said, data) : sources(nodes, data)
+  return <><Nodes nodes={nodes} path="" s={{ data: all, vars, set: (k, v) => setVars((o) => ({ ...o, [k]: v })), live: live && !program }} />{program && <Drawn program={program} data={data} live={live} />}{from.length > 0 && <p className="muted a-source">{from.join(', ')}</p>}</>
 }
 
 /** One message: ready-made cards, and text with whatever layout the AI wrote. `before` is the chat up to here, whose facts still count. */

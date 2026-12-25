@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8" />
+<!-- Code the AI writes runs in here. No page, no files and no network: the rules below block all of it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; worker-src blob:" />
+<script>
+  // The code itself runs in a worker, so a loop that never ends can't freeze the app. This page only passes messages along.
+  const MOST = 400000
+  let worker, waiting = false
+  const reply = (text) => { if (waiting) { waiting = false; parent.postMessage({ reply: text }, '*') } }
+  addEventListener('message', (e) => {
+    if (e.source !== parent) return
+    if (e.data.start) {
+      worker = new Worker(URL.createObjectURL(new Blob([e.data.start], { type: 'text/javascript' })))
+      // One answer per request, and never a huge one.
+      worker.onmessage = (m) => reply(typeof m.data === 'string' && m.data.length < MOST ? m.data : '{"error":"The layout was too big."}')
+      worker.onerror = (m) => { m.preventDefault(); reply(JSON.stringify({ error: String(m.message) })) }
+    } else { waiting = true; worker.postMessage(e.data) }
+  })
+  parent.postMessage({ ready: true }, '*')
+</script>
