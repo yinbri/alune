@@ -521,3 +521,4 @@ code { font: .9em var(--mono); background: var(--raised); padding: 2px 6px; bord
 .rune-cells img { border-radius: 50%; background: #1f1f1f; margin-bottom: 3px; } .rune-cells .none img { filter: grayscale(1); opacity: .28; } .rune-cells b { font-weight: 500; font-size: .75rem; }
 .ladder td { white-space: nowrap; vertical-align: middle; } .ladder tr:first-child td { border-top: 0; }
 .ladder .won td:first-child { box-shadow: inset 3px 0 var(--win); padding-left: 12px; } .ladder .lost td:first-child { box-shadow: inset 3px 0 var(--loss); padding-left: 12px; }
+.mates { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 20px 28px; } .mates h4 { display: flex; }

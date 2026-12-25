@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { type ChampionPage, type ChampionRow, type Icon as Picture, type Profile, type RankGroup, RANKS, type Rate, type Role, type View } from '../../../shared/types'
-import { CardView, count, Games, Img, pct, ROLE, TierMark, tone } from '../cards/CardView'
+import { CardView, count, Games, Img, pct, ROLE, RoleIcon, TierMark, tone } from '../cards/CardView'
 import { Icon } from '../icons'
 import { Failed, Page, ROLE_OPTIONS, Segments, Stat, useLoad } from '../ui'
 import { Moved } from './Tiers'
@@ -62,23 +62,29 @@ function Matchups({ c, onPick }: { c: ChampionPage; onPick(name: string): void }
   )
 }
 
-function Teammates({ c, onPick }: { c: ChampionPage; onPick(name: string, role: Role): void }) {
-  const others = ROLE_OPTIONS.filter((o) => o.id !== c.role)
-  const [picked, setPicked] = useState<Role>('jungle')
-  const other = picked === c.role ? others[0]!.id : picked
-  const [best, setBest] = useState(false)
+/** One ally role's teammates. Each win rate is held against the champion's usual one. */
+function Mates({ c, other, best, onPick }: { c: ChampionPage; other: Role; best: boolean; onPick(name: string, role: Role): void }) {
   const { data, error, loading, retry } = useLoad(() => window.companion.teammates(c.champion.name, c.role, other), `${c.champion.name}|${c.role}|${other}`)
   return (
-    <section className="card">
-      <header><h3>Played with</h3><button className="quiet" aria-pressed={best} onClick={() => setBest(!best)}>{best ? 'Best first' : 'Most played first'}</button></header>
-      <Segments label="Teammate’s role" options={others} value={other} onChange={setPicked} />
-      {error ? <Failed error={error} retry={retry} /> : !data ? <p className="muted">Loading teammates…</p> : data.length ? (
-        <ul className={`lines ${loading ? 'old' : ''}`}>{[...data.slice(0, 8)].sort((a, b) => (best ? b.winRate - a.winRate : 0)).map((m) => {
+    <div className="stack">
+      <h4 className="role-tag"><RoleIcon role={other} />{ROLE[other]}</h4>
+      {error ? <Failed error={error} retry={retry} /> : !data ? <p className="muted">Loading…</p> : data.length ? (
+        <ul className={`lines ${loading ? 'old' : ''}`}>{(best ? [...data.filter((m) => m.games >= ENOUGH), ...data.filter((m) => m.games < ENOUGH)].slice(0, 12).sort((a, b) => Number(b.games >= ENOUGH) - Number(a.games >= ENOUGH) || b.winRate - a.winRate) : data).slice(0, 6).map((m) => {
           const off = c.laneWinRate === null ? null : m.winRate - c.laneWinRate
           return <li key={m.name}><button onClick={() => onPick(m.name, other)} title={off === null ? undefined : `${c.champion.name} wins ${pct(m.winRate)} with ${m.name}, ${signed(off)} against their usual ${pct(c.laneWinRate!)}`}><Img of={m} size={32} /><span className="two"><b>{m.name}</b><Games games={m.games} /></span>
             <span className="end two"><b>{pct(m.winRate)}</b>{off !== null && <span className={m.games >= ENOUGH ? tone(0.5 + off) : 'muted'}>{signed(off)}</span>}</span></button></li>
         })}</ul>
       ) : <p className="muted">Not enough games yet.</p>}
+    </div>
+  )
+}
+const BEST = [{ id: 'played', label: 'Most played' }, { id: 'best', label: 'Best' }] as const
+function Teammates({ c, onPick }: { c: ChampionPage; onPick(name: string, role: Role): void }) {
+  const [order, setOrder] = useState<(typeof BEST)[number]['id']>('played')
+  return (
+    <section className="card">
+      <header><h3 title="Emerald and above">Played with</h3><Segments label="Order" options={BEST} value={order} onChange={setOrder} /></header>
+      <div className="columns mates">{ROLE_OPTIONS.filter((o) => o.id !== c.role).map((o) => <Mates key={o.id} c={c} other={o.id} best={order === 'best'} onPick={onPick} />)}</div>
     </section>
   )
 }
@@ -131,9 +137,9 @@ function Detail({ view, all, go, ask, profile }: { view: View; all: ChampionRow[
         <div className="stack">
           <Matchups key={c.role} c={c} onPick={setEnemy} />
           <Lengths c={c} />
-          <Teammates c={c} onPick={(champion, role) => go({ tab: 'champions', champion, role })} />
         </div>
       </div>
+      <Teammates c={c} onPick={(champion, role) => go({ tab: 'champions', champion, role })} />
       <Trends c={c} />
       <Versus c={c} all={all} enemy={enemy} onEnemy={setEnemy} />
       <Deep c={c} enemy={enemy} sort={sort} onSort={setSort} />
