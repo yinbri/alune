@@ -14,6 +14,7 @@ import { Cards } from '../src/main/tools/cards'
 import { startToolServer } from '../src/main/tools/server'
 import { createTools } from '../src/main/tools/tools'
 import { type Data, evaluate, type Node, parseAnswer } from '../src/shared/answer'
+import { compile } from '../src/shared/jsx'
 import type { Card, GameState } from '../src/shared/types'
 import { game, type Scenario } from './mock-game'
 
@@ -25,7 +26,7 @@ function formulas(nodes: Node[]): string[] {
 interface Question { layout?: boolean;  q: string; has?: string[]; not?: string[]; unsure?: boolean; card?: string[]; game?: Scenario }
 const file = JSON.parse(fs.readFileSync('test/questions.json', 'utf8')) as Record<string, unknown>
 const all = Object.values(file).filter(Array.isArray).flat() as Question[]
-const picked = process.env.ASK ? [{ q: process.env.ASK }] : process.env.PICK ? process.env.PICK.split(',').map((n) => all[Number(n)]!) : all
+const picked = process.env.ASK ? process.env.ASK.split('|').map((q) => ({ q })) : process.env.PICK ? process.env.PICK.split(',').map((n) => all[Number(n)]!) : all
 const WORKERS = Math.min(4, picked.length)
 const UNSURE = /not (sure|confirmed|certain|known|available|exposed|visible)|unconfirmed|can.t (see|find|confirm|tell|know)|cannot|don.t (know|have)|no (way|data)|isn.t|unknown|hidden|doesn.t/i
 
@@ -64,12 +65,15 @@ async function worker(n: number) {
       if (e.type === 'done') error = e.error
     })
     const types = cards.map((c) => c.type)
-    const nodes = parseAnswer(text)
+    // Answers with code are saved, so "npm run test:sandbox -- --real" can draw them.
+    const jsx = compile(text)
+    if (jsx) fs.writeFileSync(`spike/work/jsx/${q.q.replace(/\W+/g, '-').slice(0, 40)}.json`, JSON.stringify({ q: q.q, text, facts: Object.entries(facts).map(([name, data]) => ({ name, data })) }))
+    const nodes = parseAnswer(jsx ? jsx.lead : text)
     const used = formulas(nodes)
     // Picks and sliders name their own values, so formulas that use those are checked by their list instead.
     const own = [...text.matchAll(/\b(?:as|name)="([a-z_]\w*)"/gi)].map((m) => m[1]!)
     const broken = used.filter((f) => !own.some((o) => new RegExp(`\\b${o}\\b`).test(f)) && evaluate(f, facts).value === undefined)
-    const laid = nodes.some((n) => typeof n !== 'string')
+    const laid = !!jsx || nodes.some((n) => typeof n !== 'string')
     const bad = [
       q.layout && !laid && 'wanted its own layout',
       broken.length && `broken formulas: ${broken.join(', ')}`,
@@ -88,6 +92,7 @@ beforeAll(async () => { if (process.env.AI) await Promise.all(Array.from({ lengt
 afterAll(() => closers.forEach((c) => c()))
 
 test.skipIf(!process.env.AI)('answers', async () => {
+  fs.mkdirSync('spike/work/jsx', { recursive: true })
   const queue = [...picked]
   const results: string[] = []
   await Promise.all(workers.map(async (run) => { for (let q = queue.shift(); q; q = queue.shift()) results.push(await run(q)) }))

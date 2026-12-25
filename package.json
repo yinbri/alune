@@ -9,6 +9,8 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "start": "electron-vite preview",
+    "try:jsx": "electron-vite build && cross-env ALUNE_JSX=1 electron .",
+    "test:sandbox": "electron spike/sandbox.cjs",
     "typecheck": "tsc --noEmit",
     "test": "cross-env ELECTRON_RUN_AS_NODE=1 electron node_modules/vitest/vitest.mjs run",
     "test:live": "cross-env LIVE=1 npm test",
