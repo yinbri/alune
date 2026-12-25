@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { type ChampionPage, type ChampionRow, type Icon as Picture, type Profile, type RankGroup, RANKS, type Rate, type Role, type View } from '../../../shared/types'
+import { type Ability, type ChampionPage, type ChampionRow, type Icon as Picture, type Profile, type RankGroup, RANKS, type Rate, type Role, type View } from '../../../shared/types'
 import { CardView, count, Games, Img, pct, ROLE, TierMark, WinBar } from '../cards/CardView'
 import { Icon } from '../icons'
 import { Menu } from '../Menu'
 import { Failed, Page, ROLE_OPTIONS, Segments, Stat, useLoad } from '../ui'
 import { Moved } from './Tiers'
 import { Lengths, Trends } from './trends'
-import { Rich } from '../Rich'
+import { Rich, Tooltip } from '../Rich'
 
 const FILTERS: { id: Role | 'all'; label: string }[] = [{ id: 'all', label: 'All' }, ...ROLE_OPTIONS]
 
@@ -69,6 +69,28 @@ function Teammates({ c, onPick }: { c: ChampionPage; onPick(name: string, role: 
   )
 }
 
+/** The numbers worth a glance: what the game marks as damage, healing or a shield, in the order its tooltip gives them. */
+const KEY_NUMBERS = ['physical', 'magic', 'true', 'heal', 'shield']
+const SHOWN_NUMBERS = 3
+function keyNumbers(detail: Ability['detail']) {
+  const seen = new Set<string>()
+  return (detail ?? []).filter((p) => p.kind && KEY_NUMBERS.includes(p.kind) && /\d/.test(p.text) && !seen.has(p.text) && seen.add(p.text)).slice(0, SHOWN_NUMBERS)
+}
+/** Short enough to scan in champ select: what it does in a sentence, then its main numbers. The game's full tooltip opens on request. */
+function AbilityRow({ a }: { a: Ability }) {
+  const [open, setOpen] = useState(false)
+  const numbers = keyNumbers(a.detail)
+  return (
+    <li><Img of={a} size={44} /><div>
+      <p className="ability-head"><b>{a.name}</b><span className="ability-key">{a.key}</span>{a.cooldown && a.cooldown !== '0' && <span><i>Cooldown</i> {a.cooldown.replaceAll('/', ' / ')}s</span>}{a.cost && <span><i>Cost</i> {a.cost.replaceAll('/', ' / ')}</span>}</p>
+      <p><Rich text={a.text} /></p>
+      {numbers.length > 0 && <ul className="ability-numbers">{numbers.map((n) => <li key={n.text}><Tooltip pieces={[n]} /></li>)}</ul>}
+      {a.detail && <button className="quiet ability-more" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide full details' : 'Full details'}<Icon name="down" size={12} /></button>}
+      {open && a.detail && <p className="tooltip"><Tooltip pieces={a.detail} /></p>}
+    </div></li>
+  )
+}
+
 function Versus({ c, all, enemy, onEnemy }: { c: ChampionPage; all: ChampionRow[]; enemy: string; onEnemy(name: string): void }) {
   const { data, error, loading, retry } = useLoad(() => (enemy ? window.companion.versus(c.champion.name, enemy, c.role) : Promise.resolve([])), `${c.champion.name}|${enemy}|${c.role}`)
   const box = useRef<HTMLElement>(null)
@@ -121,7 +143,7 @@ function Detail({ view, all, go, ask, profile }: { view: View; all: ChampionRow[
       <Trends c={c} />
       <Versus c={c} all={all} enemy={enemy} onEnemy={setEnemy} />
       <section className="card"><header><h3>Abilities</h3></header>
-        <ul className="abilities">{c.abilities.map((a) => <li key={a.key}><Img of={a} size={44} /><div><p className="ability-head"><b>{a.name}</b><span className="ability-key">{a.key}</span>{a.cooldown && a.cooldown !== '0' && <span><i>Cooldown</i> {a.cooldown.replaceAll('/', ' / ')}s</span>}{a.cost && <span><i>Cost</i> {a.cost.replaceAll('/', ' / ')}</span>}</p><p><Rich text={a.text} /></p></div></li>)}</ul></section>
+        <ul className="abilities">{c.abilities.map((a) => <AbilityRow key={a.key} a={a} />)}</ul></section>
     </div>
   )
 }

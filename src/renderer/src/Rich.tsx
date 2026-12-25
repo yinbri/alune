@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { type Kind, mark, nameFinder } from '../../shared/stats'
-import type { Pictures } from '../../shared/types'
+import type { AbilityPiece, Pictures } from '../../shared/types'
 import baron from './assets/riot/baron.png'
 import dragon from './assets/riot/dragon.png'
 import grub from './assets/riot/grub.png'
@@ -26,7 +26,7 @@ import tower from './assets/riot/tower.png'
  * Every picture here is the game's own: the stat icons it puts in its tooltips, and its map icons. Nothing is drawn by the app.
  * A kind with no entry has no icon in the game either, such as a damage type, and is told apart by its color alone.
  */
-const SIGN: Partial<Record<Kind, string>> = {
+const SIGN: Partial<Record<Kind | NonNullable<AbilityPiece['kind']>, string>> = {
   ad: scalead, ap: scaleap, apen: scaleapen, mpen: scalempen, speed: scaleas, health: scalehealth, mana: scalemana, armor: scalearmor, mr: scalemr, move: scalems,
   crit: scalecrit, vamp: scalels, haste: scaleah, heal: scalehealshield, gold: goldcoins, turret: tower, dragon, baron, herald, grubs: grub,
 }
@@ -59,5 +59,17 @@ export function Rich({ text, wrap = (s) => s }: { text: string; wrap?: (s: strin
     if ('kind' in p) { const sign = SIGN[p.kind]; return <span key={i} className={`st st-${p.kind}`}>{sign && <img src={sign} alt="" width={16} height={16} />}{wrap(p.text)}</span> }
     const icon = 'champion' in p ? pics?.champions[p.champion.toLowerCase()] : 'item' in p ? pics?.items[p.item.toLowerCase()] : undefined
     return icon ? <span key={i} className="st st-name"><img src={icon.icon} alt="" width={18} height={18} />{wrap(p.text)}</span> : <span key={i}>{wrap(p.text)}</span>
+  })}</>
+}
+
+/**
+ * An ability's tooltip as the game marks it up: each stretch already says what it is about, so nothing is guessed from the words.
+ * Plain stretches still get pictures for the champions and items they name.
+ */
+export function Tooltip({ pieces }: { pieces: AbilityPiece[] }) {
+  return <>{pieces.map((p, i) => {
+    if (!p.kind) return <Rich key={i} text={p.text} />
+    const sign = SIGN[p.kind]
+    return <span key={i} className={`st st-${p.kind}`}>{sign && <img src={sign} alt="" width={16} height={16} />}{p.text}</span>
   })}</>
 }
