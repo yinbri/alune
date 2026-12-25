@@ -11,7 +11,7 @@ export type Entry = Record<string, unknown> & { name?: unknown; icon?: unknown }
 export const isEntry = (x: unknown): x is Entry => typeof x === 'object' && x !== null && !Array.isArray(x)
 
 let loading: Promise<Pictures> | undefined
-const Pics = createContext<Pictures | null>(null)
+export const Pics = createContext<Pictures | null>(null)
 /** Loaded once, and only when an answer needs it. */
 function usePictures(needed: boolean) {
   const [pics, setPics] = useState<Pictures | null>(null)
@@ -194,7 +194,7 @@ export function Parts({ m, before, live }: { m: Message; before: Message[]; live
   // The list only grows, so its length says when it changed. Rebuilding it would redraw everything on every word.
   const kept = useRef<{ n: number; data: Data }>({ n: -1, data: {} })
   if (kept.current.n !== facts.length) kept.current = { n: facts.length, data: Object.fromEntries(facts.map((f) => [f.name, f.data])) }
-  const pics = usePictures(m.parts.some((p) => p.kind === 'text' && /<(champ|item)\s/i.test(p.text)))
+  const pics = usePictures(m.parts.some((p) => p.kind === 'text' && /<(champ|item|pin)\s/i.test(p.text)))
   return (
     <Pics value={pics}>{m.parts.map((p, i) => (p.kind === 'card' ? <CardView key={i} card={p.card} />
       : p.kind === 'text' ? (m.role === 'user' ? <Text key={i} text={p.text} /> : <Written key={i} said={p.text} data={kept.current.data} live={live && i === m.parts.length - 1} />) : null))}</Pics>

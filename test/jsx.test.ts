@@ -101,3 +101,10 @@ test('gives up on layouts that never settle or never end', () => {
   expect(run('<script>const [n, setN] = useState(0); setN(n + 1)</script><Note>{n}</Note>').tree).toHaveLength(1)
   expect(run('<Row>{Array.from({ length: 1e4 }, (_, i) => <Note>{i}</Note>)}</Row><Note>ok</Note>')).toMatchObject({ tree: [{ t: 'Note' }], errors: ['The layout was too big.'] })
 })
+
+test('a map keeps its pins, routes and areas, even when a slash is forgotten', () => {
+  const { tree } = run('<MiniMap area="top"><Pin of="Vi" at="your red buff"><Path via="Vi > top lane" /><Zone at="baron" tone="danger" /></MiniMap>\nAfter.')
+  const [map] = find(tree, 'MiniMap')
+  expect(map.c.map((n: any) => n.t)).toEqual(['Pin', 'Path', 'Zone'])
+  expect(map.p.area).toBe('top')
+})
