@@ -82,7 +82,7 @@ nav button, .chats button { justify-content: flex-start; background: none; borde
 .tab.on { background: var(--side-on); color: var(--text); font-weight: 500; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text); box-shadow: 0 0 0 3px color-mix(in srgb, var(--text) 18%, transparent); }
 .tab .dot { margin-left: auto; }
-.account { gap: 10px; margin-top: 2px; padding: 5px 8px; text-align: left; } .account img, .no-face { flex: none; width: 32px; height: 32px; border-radius: 50%; }
+.account { gap: 10px; margin-top: 2px; padding: 5px 8px; text-align: left; } .account img:not(.art), .no-face { flex: none; width: 32px; height: 32px; border-radius: 50%; }
 .no-face { display: grid; place-items: center; background: var(--side-on); color: var(--muted); }
 .account .two { min-width: 0; line-height: 1.3; } .account .two > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .account b { font-size: .875rem; font-weight: 500; }
 .account-box { width: min(500px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--bg); color: var(--text); box-shadow: 0 24px 64px -16px rgb(0 0 0 / .5); }
@@ -141,9 +141,9 @@ main.chat-tab { overflow: hidden; scrollbar-gutter: auto; }
 .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding-top: 6px; }
 .chips button { background: none; border-color: transparent; color: var(--muted); font-size: .875rem; }
 
-.composer { display: grid; gap: 6px; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 8px 24px -12px rgb(0 0 0 / .12); transition: border-color 150ms ease; }
+.composer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 6px; padding: 7px 8px 7px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 8px 24px -12px rgb(0 0 0 / .12); transition: border-color 150ms ease; }
 .composer:focus-within { border-color: var(--line-strong); }
-.composer textarea { resize: none; field-sizing: content; min-height: 32px; max-height: 180px; padding: 4px 6px; background: none; border: 0; outline: 0; font-size: 1rem; }
+.composer textarea { resize: none; field-sizing: content; min-height: 36px; max-height: 180px; padding: 7px 6px; background: none; border: 0; outline: 0; font-size: 1rem; }
 ::placeholder { color: var(--muted); opacity: 1; }
 .composer-row { display: flex; align-items: center; justify-content: space-between; }
 /* Holds the hidden labels inside, or they stretch the whole window. */
@@ -167,7 +167,7 @@ main.chat-tab { overflow: hidden; scrollbar-gutter: auto; }
 
 /* Pages */
 .home-ask { display: grid; gap: 18px; padding: 18px 0 6px; } .greet { display: flex; align-items: center; justify-content: center; gap: 12px; } .greet h1 { font-size: 1.75rem; line-height: 1.2; letter-spacing: -.03em; } .page.home { max-width: 1040px; margin-inline: auto; }
-.home-ask .dock { width: 100%; max-width: none; padding: 0; gap: 4px; } .home-ask .chips { justify-content: flex-start; padding-top: 2px; } .home-ask .composer textarea { min-height: 52px; }
+.home-ask .dock { width: 100%; max-width: none; padding: 0; gap: 4px; } .home-ask .chips { justify-content: flex-start; padding-top: 2px; } .composer .voice-note { grid-column: 1 / -1; grid-row: 2; margin: 0; }
 .recents { display: none; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 4px; max-width: 100%; }
 .recents button { display: block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who h2 { font-size: 1.375rem; line-height: 1.2; } .who h2 .muted { font-size: 1rem; letter-spacing: 0; font-weight: 400; }
