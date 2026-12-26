@@ -101,7 +101,7 @@ export type Card = MatchupCard | ChampionsCard | BuildCard | ItemsCard | TierLis
 
 /** One place in champ select. Enemy roles are hidden, so theirs are guesses. */
 export interface Seat { role: Role | null; champion: Icon | null; you: boolean; /** How the champion does in that role. */ rate: (Rate & { tier: number }) | null }
-export interface ChampSelect { role: Role | null; you: Icon | null; team: Seat[]; foes: Seat[]; allies: Icon[]; enemies: Icon[]; /** Banned by either team. Missing in states saved by older versions. */ bans?: Icon[]; opponent: string | null; guessed: boolean; cards: Card[]; error?: string }
+export interface ChampSelect { role: Role | null; you: Icon | null; team: Seat[]; foes: Seat[]; allies: Icon[]; enemies: Icon[]; /** Banned by either team. Missing in states saved by older versions. */ bans?: Icon[]; opponent: string | null; guessed: boolean; /** Your pick is locked in, not just hovered. Missing in states saved by older versions. */ locked?: boolean; cards: Card[]; error?: string }
 /** A champion on the Champions tab, with the roles they're really played in. */
 export interface ChampionRow extends Icon { roles: Role[] }
 /** A stretch of an ability's tooltip. `kind` says what it is about, as the game's own tooltip marks it. */

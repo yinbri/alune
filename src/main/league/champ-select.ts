@@ -99,7 +99,7 @@ export class ChampSelectHelper {
       const foes = (await Promise.all(enemies.map((e) => seat(e, roles.get(e.name) ?? null)))).sort((a, b) => order(a) - order(b))
       while (foes.length < p.foes) foes.push({ role: null, champion: null, you: false, rate: null })
       const state: ChampSelect = {
-        role, you: you && (await this.dd.championIcon(you)), opponent: opponent?.name ?? null, guessed: opponent?.name !== this.chosen,
+        role, you: you && (await this.dd.championIcon(you)), opponent: opponent?.name ?? null, guessed: opponent?.name !== this.chosen, locked: p.locked,
         team, foes, allies: team.flatMap((t) => (t.champion && !t.you ? [t.champion] : [])),
         enemies: await Promise.all(enemies.map((c) => this.dd.championIcon(c))), bans: await Promise.all(banned.map((c) => this.dd.championIcon(c))), cards: [],
       }
