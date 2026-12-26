@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useState } from 'react'
-import type { AiStatus, Conversation, View } from '../../shared/types'
+import type { AiStatus, Conversation, GameRow, View } from '../../shared/types'
 import { Parts } from './Answer'
 import { Composer } from './Composer'
 import { Icon } from './icons'
@@ -74,20 +74,18 @@ function NotReady({ ai }: { ai: AiStatus }) {
 }
 
 /** The question box at the top of Home. Asking starts a new chat, and the answer opens full size. */
-export function HomeAsk({ s, playing, onOpen }: { s: Session; playing: 'game' | 'arena' | 'draft' | null; onOpen(chat: string): void }) {
+/** The ask bar at the top of Home. Its first suggestions are about your last game. */
+export function HomeAsk({ s, playing, last, onOpen }: { s: Session; playing: 'game' | 'arena' | 'draft' | null; last?: GameRow; onOpen(chat: string): void }) {
   const ask = (text: string, spoken = false) => { if (!text.trim() || s.busy || !s.ready) return; const id = crypto.randomUUID(); onOpen(id); void s.askNew(text, id, spoken) }
+  const usual = suggestions({ tab: 'home' }, playing)
+  const chips = last && !playing && last.result !== 'remake' ? [`What went ${last.result === 'win' ? 'well' : 'wrong'} in my last ${last.champion.name} game?`, 'How am I doing lately?', 'What should I work on?', ...usual.filter((q) => q !== 'How am I doing lately?').slice(-1)] : usual
   return (
     <section className="home-ask">
-      <MascotButton size={72} mood={s.busy ? 'thinking' : s.ai.state === 'signed-out' || s.ai.state === 'error' ? 'asleep' : 'idle'} />
-      <h1>What do you want to know?</h1>
       <div className="dock">
         <NotReady ai={s.ai} />
         <Composer autoFocus draft={s.draft} picker={s.ai.picker} busy={s.busy} ready={s.ready} onDraft={s.setDraft} onAsk={() => ask(s.draft)} onStop={() => void api.stop()} onSpoken={(text) => ask(text, true)} />
-        <div className="chips">{suggestions({ tab: 'home' }, playing).map((q) => <button key={q} onClick={() => ask(q)} disabled={!s.ready || s.busy}>{q}</button>)}</div>
+        <div className="chips">{chips.map((q) => <button key={q} onClick={() => ask(q)} disabled={!s.ready || s.busy}>{q}</button>)}{s.busy && <button className="quiet" onClick={() => onOpen(s.id)}>Answering now. Open the chat</button>}</div>
       </div>
-      {s.busy ? <button className="quiet" onClick={() => onOpen(s.id)}>Answering now. Open the chat</button> : s.list.length > 0 && (
-        <p className="recents"><span className="muted">Recent chats</span>{s.list.slice(0, 3).map((c) => <button key={c.id} className="quiet" title={c.title} onClick={() => { onOpen(c.id); void s.open(c.id) }}>{c.title}</button>)}</p>
-      )}
     </section>
   )
 }
