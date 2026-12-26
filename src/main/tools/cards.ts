@@ -169,7 +169,12 @@ export class Cards {
     const everyone = await this.dd.champions()
     // What each opponent wins in this role against everybody.
     const usual = new Map(rows.flatMap((r) => { const who = everyone.find((x) => x.name === r.champion); return who && r.play ? [[who.key, r.win / r.play] as const] : [] }))
-    const split = (a.summary?.positions ?? []).flatMap((p) => { const r = ROLES.find((x) => x === p.name.toLowerCase()); return r && p.stats.role_rate ? [{ role: r, share: p.stats.role_rate }] : [] })
+    const split = (a.summary?.positions ?? []).flatMap((p) => { const r = ROLES.find((x) => x === p.name.toLowerCase()); if (!r || !p.stats.role_rate) return []
+      // Exact counts where there are any: the tier list in Emerald +, else this rank's own games.
+      const listed = rank === 'emerald_plus' ? lanes.find((l) => l.role === r)?.rows.find((x) => x.champion === c.name) : undefined
+      const sum = (p.roles ?? []).reduce((s, x) => ({ play: s.play + x.stats.play, win: s.win + x.stats.win }), { play: 0, win: 0 })
+      return [{ role: r, share: p.stats.role_rate, winRate: listed?.play ? listed.win / listed.play : sum.play ? sum.win / sum.play : p.stats.win_rate }]
+    })
     return {
       champion: icon, role, roles, build, abilities, rank, laneWinRate, split: split.sort((x, y) => y.share - x.share),
       // The feed rounds most rates to whole percents, so exact counts are used where it has them.

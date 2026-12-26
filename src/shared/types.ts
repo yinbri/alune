@@ -124,7 +124,7 @@ export interface ChampionPage {
   role: Role
   roles: Role[]
   /** How this champion's games divide between roles, biggest first. */
-  split: { role: Role; share: number }[]
+  split: { role: Role; share: number; winRate: number }[]
   /** Win rate in this role at Emerald and above, which matchups and teammates are held against. */
   laneWinRate: number | null
   rank: RankGroup

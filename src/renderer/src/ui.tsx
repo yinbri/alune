@@ -37,12 +37,12 @@ export const Failed = ({ error, retry }: { error: string; retry(): void }) => (
 )
 
 /** A row of choices where one is on. */
-export function Segments<T extends string>({ label, options, value, onChange }: { label: string; options: readonly { id: T; label: string; icon?: ReactNode }[]; value: T; onChange: (v: NoInfer<T>) => void }) {
+export function Segments<T extends string>({ label, options, value, onChange }: { label: string; options: readonly { id: T; label: ReactNode; icon?: ReactNode; title?: string }[]; value: T; onChange: (v: NoInfer<T>) => void }) {
   const name = useId()
   return (
     <fieldset className="segments"><legend className="sr">{label}</legend>
       {options.map((o) => (
-        <label key={o.id} className={o.id === value ? 'on' : ''}>
+        <label key={o.id} className={o.id === value ? 'on' : ''} title={o.title}>
           {o.id === value && <motion.span layoutId={name} className="segment-bg" transition={SPRING} />}
           <input type="radio" className="sr" name={name} checked={o.id === value} onChange={() => onChange(o.id)} /><span className="segment-text">{o.icon}{o.label}</span>
         </label>

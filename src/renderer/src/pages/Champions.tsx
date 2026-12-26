@@ -179,12 +179,14 @@ function Detail({ view, all, go, ask, profile }: { view: View; all: ChampionRow[
   // Every role is offered: the ones the champion is really played in first, biggest share first.
   const known = [...new Set([...c.split.map((s) => s.role), ...c.roles])]
   const roles = [...known, ...ROLES.filter((r) => !known.includes(r))]
-  const played = (r: Role) => { const s = c.split.find((x) => x.role === r); return s ? ` ${pct(s.share, 0)}` : '' }
+  const at = (r: Role) => c.split.find((x) => x.role === r)
+  const rate = (r: Role) => { const s = at(r); return s ? <span className={tone(s.winRate)}>{pct(s.winRate)}</span> : null }
+  const told = (r: Role) => { const s = at(r); return s ? `${ROLE[r]}: ${pct(s.winRate)} win rate, ${pct(s.share, 0)} of ${c.champion.name}’s games` : `${ROLE[r]}: rarely played` }
   return (
     <div className={`page ${loading ? 'old' : ''}`}>
       <div>{back}</div>
       <header className="who" id="s-top"><img src={c.champion.icon} alt="" width={80} height={80} /><div><h1>{c.champion.name}</h1>
-        {roles.length > 1 ? <Segments label="Role" options={roles.map((id) => ({ ...ROLE_OPTIONS.find((o) => o.id === id)!, label: `${ROLE[id]}${played(id)}` }))} value={c.role} onChange={(role) => { setEnemy(''); go({ tab: 'champions', champion: name, role }) }} /> : <p className="muted">{ROLE[c.role]}{played(c.role)}</p>}</div>
+        {roles.length > 1 ? <Segments label="Role" options={roles.map((id) => ({ ...ROLE_OPTIONS.find((o) => o.id === id)!, label: <><span className="sr">{ROLE[id]} </span>{rate(id)}</>, title: told(id) }))} value={c.role} onChange={(role) => { setEnemy(''); go({ tab: 'champions', champion: name, role }) }} /> : <p className="muted">{ROLE[c.role]} {rate(c.role)}</p>}</div>
         <Menu className="rank" label="Rank" value={rank} onChange={(r) => { localStorage.setItem('rank', r); setRank(r) }} options={RANKS.map((r) => ({ id: r, label: RANK_LABEL[r], icon: r === 'all' ? <span className="no-crest" /> : <Crest tier={r.replace('_plus', '')} size={20} /> }))} />
         <button className="ask" onClick={() => ask(`How do I play ${c.champion.name} ${ROLE[c.role].toLowerCase()}?`, { tab: 'champions', champion: name, role: c.role })}><Icon name="chat" />How do I play {c.champion.name}?</button></header>
       <Sections of={`${c.champion.name}|${c.role}`} />
