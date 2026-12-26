@@ -332,7 +332,7 @@ tr.you td { background: var(--raised); } tr.you td:first-child { box-shadow: ins
 .fill { position: absolute; top: 0; height: 100%; }
 .fill.above { background: var(--win); border-radius: 0 4px 4px 0; transform-origin: left; }
 .fill.below { background: var(--loss); border-radius: 4px 0 0 4px; transform-origin: right; }
-.small-sample { white-space: nowrap; font-style: normal; color: var(--text); text-decoration: underline dotted; text-underline-offset: 3px; }
+.small-sample { white-space: nowrap; font-style: normal; font-size: .92em; color: var(--muted); opacity: .75; } .small-sample.flag { font-size: inherit; opacity: 1; color: var(--text); text-decoration: underline dotted; text-underline-offset: 3px; }
 .set { display: flex; align-items: center; gap: 12px; }
 .set > :last-child { text-align: right; }
 .set-label { width: 60px; flex: none; color: var(--muted); font-size: .8125rem; }

@@ -75,7 +75,7 @@ function Block({ n, s }: { n: El; s: Shared }): ReactNode {
       const typed = p.value$typed === true && shown.includes('%')
       return (
         <div className="a-stat"><span className="muted">{words(p.label)}</span><strong>{shown}</strong>
-          {(words(p.note) || typed || few(key, p.value)) && <span className="muted">{words(p.note)}{typed && <> <em className="small-sample">not from the app’s data</em></>}{few(key, p.value) && <> <em className="small-sample">small sample</em></>}</span>}
+          {(words(p.note) || typed || few(key, p.value)) && <span className="muted">{words(p.note)}{typed && <> <em className="small-sample flag">not from the app’s data</em></>}{few(key, p.value) && <> <em className="small-sample">small sample</em></>}</span>}
         </div>
       )
     }

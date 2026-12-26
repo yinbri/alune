@@ -68,7 +68,7 @@ function StatBlock({ n, data }: { n: Tag; data: Data }) {
   return (
     <div className="a-stat">
       <span className="muted">{text(n.attrs.label, data)}</span><strong>{shown}</strong>
-      {(n.attrs.note || typed || few(v.key, v.value)) && <span className="muted">{text(n.attrs.note, data)}{typed && <em className="small-sample">not from the app’s data</em>}{few(v.key, v.value) && <em className="small-sample">small sample</em>}</span>}
+      {(n.attrs.note || typed || few(v.key, v.value)) && <span className="muted">{text(n.attrs.note, data)}{typed && <em className="small-sample flag">not from the app’s data</em>}{few(v.key, v.value) && <em className="small-sample">small sample</em>}</span>}
     </div>
   )
 }
