@@ -141,6 +141,10 @@ main.chat-tab { overflow: hidden; scrollbar-gutter: auto; }
 .hero-block h2 { font-size: 2.125rem; line-height: 1.1; letter-spacing: -.035em; }
 .stage { display: grid; place-items: center; width: 224px; height: 190px; background: radial-gradient(circle, transparent 87px, var(--line) 87.5px 88.5px, transparent 89px), linear-gradient(var(--line), var(--line)) 50% 100% / 100% 1px no-repeat; background-position: center, center 146px; }
 .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding-top: 6px; }
+.asks { display: grid; gap: 2px; margin: 0; padding: 8px 4px 0; list-style: none; } .asks button { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; padding: 9px 10px; border: 0; border-radius: 10px; background: none; color: var(--muted); font-size: .9375rem; text-align: left; } .asks button:hover:not(:disabled) { background: var(--raised); color: var(--text); } .asks svg { flex: none; color: var(--pick-text); }
+.chat:not(.side-chat) .stage { position: relative; align-items: end; width: min(360px, 100%); height: 192px; margin-bottom: 14px; padding-bottom: 27px; overflow: hidden; border-radius: 16px; background: #0a0e2a; box-shadow: 0 0 0 1px rgb(255 255 255 / .06), 0 14px 30px -14px rgb(10 14 42 / .6); } .backdrop { position: absolute; inset: 0; width: 100%; height: 100%; } .stage .mascot-button { position: relative; }
+@media (prefers-reduced-motion: no-preference) { .backdrop .star-0 { animation: twinkle 3.2s steps(2) infinite; } .backdrop .star-1 { animation: twinkle 4.6s steps(2) 1.1s infinite; } .backdrop .glow { animation: twinkle 2.4s steps(2) infinite; } }
+@keyframes twinkle { 50% { opacity: .35; } }
 .chips button { background: none; border-color: transparent; color: var(--muted); font-size: .875rem; }
 
 .composer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 6px; padding: 7px 8px 7px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 8px 24px -12px rgb(0 0 0 / .12); transition: border-color 150ms ease; }
@@ -382,7 +386,7 @@ del { color: var(--muted); } ins { text-decoration: none; font-weight: 500; }
   .word { animation: fade 450ms ease-out both; }
   .live .fill { animation: grow 500ms 120ms var(--ease) both; }
   .hero-block > *, .start .chips { animation: rise 300ms var(--ease) both; }
-  .hero-block > :nth-child(2) { animation-delay: 60ms; } .start .chips { animation-delay: 120ms; }
+  .hero-block > :nth-child(2) { animation-delay: 60ms; } .start .chips, .start .asks { animation-delay: 120ms; } .start .asks { animation: rise 300ms var(--ease) 120ms both; }
 }
 .away *:not(.word), .away *::before { animation-play-state: paused !important; }
 @keyframes fade { from { opacity: 0; } }

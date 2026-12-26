@@ -3,8 +3,9 @@ import { useCallback, useEffect, useState } from 'react'
 import type { AiStatus, Conversation, GameRow, View } from '../../shared/types'
 import { Parts } from './Answer'
 import { Composer } from './Composer'
-import { Icon } from './icons'
+import { Icon, type IconName } from './icons'
 import { MascotButton } from './MascotLibrary'
+import { Backdrop } from './Backdrop'
 import { Status } from './Status'
 import { useChat } from './useChat'
 import { useFollow } from './useFollow'
@@ -61,6 +62,8 @@ function suggestions(v: View, playing: 'game' | 'arena' | 'draft' | null): strin
   return ['How do I play Ahri into Zed?', 'How am I doing lately?', 'Zhonya’s or Banshee’s?', 'How do bounties work?']
 }
 
+const askIcon = (q: string): IconName => /build|buy|item|Zhonya|augment/i.test(q) ? 'bag' : /counter|matchup|into|threat|worry|team/i.test(q) ? 'swords' : /worth|bount|recall/i.test(q) ? 'coin' : /doing|farm|work on|game|stands out/i.test(q) ? 'tiers' : 'chat'
+
 function NotReady({ ai }: { ai: AiStatus }) {
   if (ai.state === 'ready') return null
   return (
@@ -102,7 +105,7 @@ export function Chat({ s, view, playing, side = false, onOpen }: { s: Session; v
       <div className="scroll" ref={follow}>
         {empty && (
           <div className="hero-block">
-            <div className="stage"><MascotButton size={72} mood={ai.state === 'signed-out' || ai.state === 'error' ? 'asleep' : 'idle'} /></div>
+            <div className="stage">{!side && <Backdrop />}<MascotButton size={72} mood={ai.state === 'signed-out' || ai.state === 'error' ? 'asleep' : 'idle'} /></div>
             <h2>What do you want to know?</h2>
           </div>
         )}
@@ -119,8 +122,7 @@ export function Chat({ s, view, playing, side = false, onOpen }: { s: Session; v
         <NotReady ai={ai} />
         {empty && side && <div className="chips">{suggestions(view, playing).map((q) => <button key={q} onClick={() => void s.ask(q)} disabled={!ready || busy}>{q}</button>)}</div>}
         <Composer autoFocus={!side} draft={s.draft} picker={ai.picker} busy={busy} ready={ready} onDraft={s.setDraft} onAsk={() => void s.ask(s.draft)} onStop={() => void api.stop()} onSpoken={(text) => s.ask(text, undefined, true)} />
-        {empty && !side && <div className="chips">{suggestions({ tab: 'home' }, playing).map((q) => <button key={q} onClick={() => void s.ask(q)} disabled={!ready || busy}>{q}</button>)}</div>}
-        {empty && !side && onOpen && s.list.length > 0 && <p className="recents"><span className="muted">Recent chats</span>{s.list.slice(0, 3).map((c) => <button key={c.id} className="quiet" title={c.title} onClick={() => { onOpen(c.id); void s.open(c.id) }}>{c.title}</button>)}</p>}
+        {empty && !side && <ul className="asks">{suggestions({ tab: 'home' }, playing).slice(0, 3).map((q) => <li key={q}><button onClick={() => void s.ask(q)} disabled={!ready || busy}><Icon name={askIcon(q)} />{q}</button></li>)}</ul>}
       </div>
     </div>
   )
