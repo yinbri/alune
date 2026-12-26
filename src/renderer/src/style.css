@@ -374,13 +374,7 @@ del { color: var(--muted); } ins { text-decoration: none; font-weight: 500; }
 .m-eyes { transform-box: fill-box; transform-origin: bottom; }
 .asleep .m-eyes { transform: scaleY(.5); }
 .asleep .m-orb { opacity: .35; }
-.mascot-button { padding: 0; min-height: 0; border: none; background: none; justify-content: center; }
-.move-library { max-width: 480px; }
-.move-library .dialog-in { gap: 12px; padding: 16px; }
-.move-stage { position: relative; display: grid; place-items: center; height: clamp(170px, 39vh, 222px); border-radius: 12px; background: var(--side); }
-.move-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.move-list button { transition-property: scale; padding: 8px 2px; font-size: .875rem; }
-.move-library .move-list button[aria-pressed=true]:not(:disabled) { background: var(--text); color: var(--on-text); }
+.mascot-button { display: inline-flex; justify-content: center; pointer-events: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   .app { transition: grid-template-columns 200ms var(--ease); } .mini-side nav { transition: width 180ms var(--ease), box-shadow 180ms ease; }
