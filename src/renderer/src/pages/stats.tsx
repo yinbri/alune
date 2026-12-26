@@ -22,7 +22,7 @@ const FEW = 10
 const total = (rows: Partial<Picked>[]) => `${count(rows.reduce((a, r) => a + (r.games ?? 0), 0))} games`
 const told = (name: string, r: Picked, solid: boolean) => `${name}: ${pct(r.winRate)} over ${count(r.games)} games, taken ${pct(r.pickRate)} of the time${solid ? '' : `. Under ${SMALL_SAMPLE} games, so mostly luck.`}`
 
-function Choices<T extends Picked>({ label, note, rows, sort, icons, size = 32 }: { label: string; note?: string; rows: T[]; sort: Sort; icons(r: T): Picture[]; size?: number }) {
+function Choices<T extends Picked>({ label, note, rows, sort, icons, size = 40 }: { label: string; note?: string; rows: T[]; sort: Sort; icons(r: T): Picture[]; size?: number }) {
   const kept = rows.filter((r, i) => i === 0 || r.games >= FEW)
   if (!kept.length) return null
   const { solid, list } = ordered(kept, sort)
@@ -105,10 +105,10 @@ export function Deep({ c, enemy, sort, onSort }: { c: ChampionPage; enemy: strin
       {head(<>{d.single ? `Only games into ${d.against[0]}` : <span title={`Added up from games into ${d.against.join(', ')}`}>Games into {c.champion.name}’s {d.against.length} most common lanes</span>} · <Rank group="emerald_plus" /></>)}
       <section className="card">
         <header><h3>Items</h3><span className="side" title="Later items look stronger because only games that last, often won ones, reach them.">{count(d.games)} games</span></header>
-        <Choices label="Start" rows={d.starters} sort={sort} icons={(r) => r.items} size={26} />
+        <Choices label="Start" rows={d.starters} sort={sort} icons={(r) => r.items} size={32} />
         <Choices label="Boots" rows={d.boots} sort={sort} icons={(r) => r.items} />
         {d.slots.map((rows, i) => <Choices key={i} label={SLOT[i]!} rows={rows} sort={sort} icons={(r) => r.items} />)}
-        {d.paths.map((rows, i) => <Choices key={i} label={i ? 'First three' : 'First two'} note="Bought in this order" rows={rows} sort={sort} icons={(r) => r.items} size={26} />)}
+        {d.paths.map((rows, i) => <Choices key={i} label={i ? 'First three' : 'First two'} note="Bought in this order" rows={rows} sort={sort} icons={(r) => r.items} size={32} />)}
         {!d.slots.length && <p className="muted">OP.GG has no item data here yet.</p>}
       </section>
       <div className="columns two-up">
