@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { type Augment, type ChampSelect, type ChampionRow, type GameState, LIVE_QUESTIONS, type PlayerState, type TeamState, type View } from '../../../shared/types'
+import { type Augment, type ChampSelect, type ChampionRow, type GameState, LIVE_QUESTIONS, type PlayerState, type Profile, type TeamState, type View } from '../../../shared/types'
 import { CardView, clock, count, Img, Kda, ROLE, RoleIcon } from '../cards/CardView'
 import { Draft } from './Draft'
 import { Rich } from '../Rich'
-import { Empty, Failed, Page, useLoad } from '../ui'
+import { Empty, Failed, Page, Segments, useLoad } from '../ui'
+import { ChampionOverview } from './Champions'
 
 const OFFERS = 4
 
@@ -80,7 +81,11 @@ function ArenaGame({ g, icons, busy, ask }: { g: GameState & { arena: NonNullabl
   )
 }
 
-export function Live({ game: g, draft, rulesPatch, busy, ask }: { game: GameState | null; draft: ChampSelect | null; rulesPatch: string; busy: boolean; ask(text: string, v: View): void }) {
+export function Live({ game: g, draft, rulesPatch, busy, ask, go, profile }: { game: GameState | null; draft: ChampSelect | null; rulesPatch: string; busy: boolean; ask(text: string, v: View): void; go(v: View): void; profile: Profile | null }) {
+  // Hovering a champion shows its build beside the draft. Locking it in opens its whole page in a tab of its own.
+  const mine = draft?.locked && draft.you ? draft.you.name : null
+  const [tab, setTab] = useState<'draft' | 'pick'>('draft')
+  useEffect(() => { setTab(mine ? 'pick' : 'draft') }, [mine])
   const { data } = useLoad(() => window.companion.champions(), 'all')
   const icons = new Map((data ?? []).map((c) => [c.name, c]))
   if (g?.arena) return <ArenaGame g={{ ...g, arena: g.arena }} icons={icons} busy={busy} ask={(q) => ask(q, { tab: 'live' })} />
@@ -95,7 +100,9 @@ export function Live({ game: g, draft, rulesPatch, busy, ask }: { game: GameStat
       </div>
     </Page>
   )
-  if (draft) return <Page title="Champ select"><Draft c={draft} /></Page>
+  const tabs = mine && <Segments label="Champ select" value={tab} onChange={setTab} options={[{ id: 'draft', label: 'Draft' }, { id: 'pick', label: `${mine} overview` }]} />
+  if (draft && mine && tab === 'pick') return <ChampionOverview key={mine} name={mine} role={draft.role ?? undefined} top={tabs} go={go} ask={ask} profile={profile} />
+  if (draft) return <Page title="Champ select" side={tabs}><Draft c={draft} /></Page>
   return (
     <Page title="Live game">
       <Empty title="You’re not in a game">This page opens by itself in champ select. Use Borderless to see the overlay in game.</Empty>

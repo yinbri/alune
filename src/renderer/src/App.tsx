@@ -144,7 +144,7 @@ export function App() {
       </nav>
       <main ref={page} className={view.tab === 'chat' ? 'chat-tab' : ''}>
         {view.tab === 'home' && <Home ask={<HomeAsk s={s} playing={playing} last={profile?.games[0]} name={profile?.name} onOpen={openChat} />} profile={profile} game={game} draft={draft} arena={arena} ready={s.ready && !s.busy} go={go} onLink={() => setAccount(true)} />}
-        {view.tab === 'live' && <Live game={game} draft={draft} rulesPatch={rulesPatch} busy={s.busy || !s.ready} ask={ask} />}
+        {view.tab === 'live' && <Live game={game} draft={draft} rulesPatch={rulesPatch} busy={s.busy || !s.ready} ask={ask} go={go} profile={profile} />}
         {view.tab === 'champions' && <Champions view={view} go={go} ask={ask} profile={profile} />}
         {view.tab === 'tiers' && <Tiers view={view} go={go} profile={profile} />}
         {view.tab === 'matches' && <Matches profile={profile} view={view} go={go} ask={ask} onLink={() => setAccount(true)} />}

@@ -48,7 +48,7 @@ export function Draft({ c }: { c: ChampSelect }) {
         {c.error && <p className="error" role="alert">{c.error}</p>}
         {rest.map((card, i) => <CardView key={i} card={card} />)}
       </div>
-      {build.length > 0 && <aside className="stack dock-build" aria-label="Your build">{build.map((card, i) => <CardView key={i} card={card} />)}</aside>}
+      {build.length > 0 && <aside className="stack dock-build" aria-label="Your build">{c.you && !c.locked && <p className="muted hover-note">Hovering {c.you.name}. Lock in to see the full overview.</p>}{build.map((card, i) => <CardView key={i} card={card} />)}</aside>}
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { type Ability, type ChampionPage, type ChampionRow, type Icon as Picture, type Profile, type RankGroup, RANKS, type Rate, type Role, ROLES, type View } from '../../../shared/types'
 import { CardView, count, Crest, Games, Img, pct, Rank, RANK_LABEL, ROLE, RoleIcon, TierMark, tone } from '../cards/CardView'
 import { Icon } from '../icons'
@@ -166,14 +166,14 @@ function Sections({ of }: { of: string }) {
   )
 }
 
-function Detail({ view, all, go, ask, profile }: { view: View; all: ChampionRow[]; go(v: View): void; ask(text: string, v: View): void; profile: Profile | null }) {
+function Detail({ view, all, go, ask, profile, top }: { view: View; all: ChampionRow[]; go(v: View): void; ask(text: string, v: View): void; profile: Profile | null; /** Shown in place of the way back to all champions. */ top?: ReactNode }) {
   const name = view.champion!
   const [enemy, setEnemy] = useState('')
   const [sort, setSort] = useState<'picked' | 'winning'>('picked')
   const [rank, setRank] = useState<RankGroup>(() => RANKS.find((r) => r === localStorage.getItem('rank')) ?? 'emerald_plus')
   const { data: c, error, loading, retry } = useLoad(() => window.companion.championPage(name, view.role, rank), `${name}|${view.role ?? ''}|${rank}`)
   const you = profile?.champions.find((x) => x.name === name)
-  const back = <button className="quiet" onClick={() => go({ tab: 'champions' })}><Icon name="back" />All champions</button>
+  const back = top ?? <button className="quiet" onClick={() => go({ tab: 'champions' })}><Icon name="back" />All champions</button>
   if (error) return <div className="page">{back}<Failed error={error} retry={retry} /></div>
   if (!c) return <div className="page">{back}<p className="muted">Loading {name}…</p></div>
   // Every role is offered: the ones the champion is really played in first, biggest share first.
@@ -214,6 +214,13 @@ function Detail({ view, all, go, ask, profile }: { view: View; all: ChampionRow[
         <ul className="abilities">{c.abilities.map((a) => <AbilityRow key={a.key} a={a} />)}</ul></section>
     </div>
   )
+}
+
+/** One champion's whole page, shown inside another page. Changing role stays here; picking another champion leaves. */
+export function ChampionOverview({ name, role: first, top, go, ask, profile }: { name: string; role?: Role; top: ReactNode; go(v: View): void; ask(text: string, v: View): void; profile: Profile | null }) {
+  const { data } = useLoad(() => window.companion.champions(), 'all')
+  const [role, setRole] = useState(first)
+  return <Detail view={{ tab: 'champions', champion: name, role }} all={data ?? []} top={top} ask={ask} profile={profile} go={(v) => (v.champion === name ? setRole(v.role) : go(v))} />
 }
 
 export function Champions({ view, go, ask, profile }: { view: View; go(v: View): void; ask(text: string, v: View): void; profile: Profile | null }) {
