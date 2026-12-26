@@ -1,5 +1,6 @@
 const PATHS = {
   plus: 'M8 3v10M3 8h10',
+  edit: 'M7 3.5H3.5v9h9V9M12.5 2.5l1 1L8 9l-1.5.5L7 8z',
   up: 'M8 13V3M3.5 7.5 8 3l4.5 4.5',
   stop: 'M4.5 4.5h7v7h-7z',
   bolt: 'M9 2 3.5 9H8l-1 5 5.5-7H8z',

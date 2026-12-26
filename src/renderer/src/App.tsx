@@ -49,6 +49,8 @@ export function App() {
   // Home and an open chat have their own question box.
   const aside = view.tab !== 'chat' && view.tab !== 'home'
   const openChat = (chat: string) => setView({ tab: 'chat', chat })
+  // An empty chat page: the mascot, the welcome and the big question box.
+  const newChat = () => { if (s.busy) return; s.fresh(); setView({ tab: 'chat' }) }
   const playing = game ? (game.arena ? 'arena' : 'game') : draft ? 'draft' : null
 
   useEffect(() => {
@@ -102,7 +104,7 @@ export function App() {
       if (!e.ctrlKey || e.shiftKey || e.altKey) return
       const tab = NAV[Number(e.key) - 1]
       if (tab) setView({ tab })
-      else if (e.key.toLowerCase() === 'n') { if (!busy) { fresh(); setView((v) => (v.tab === 'chat' ? { tab: 'home' } : v)) } }
+      else if (e.key.toLowerCase() === 'n') { if (!busy) { fresh(); setView({ tab: 'chat' }) } }
       else if (e.key.toLowerCase() === 'k') { if (aside) showAsk(true); requestAnimationFrame(() => document.querySelector<HTMLElement>('.composer textarea')?.focus()) }
       else return
       e.preventDefault()
@@ -129,24 +131,24 @@ export function App() {
         {aside && <button onClick={() => showAsk(!asking)} aria-label={asking ? 'Minimize the AI chat' : 'Expand the AI chat'} aria-expanded={asking} title={asking ? 'Minimize the AI chat' : 'Expand the AI chat (Ctrl+K)'}><Icon name="panel" /></button>}
       </header>
       <nav aria-label="Main" onPointerEnter={(e) => { if (!side && e.pointerType === 'mouse') rest() }} onPointerLeave={leave}>
-        <div className="brand"><MascotButton size={28} /><span>Alune</span></div>
+        <div className="brand"><MascotButton size={28} /><span>Alune</span><button className="new-chat" onClick={newChat} disabled={s.busy} aria-label="New chat" title="New chat (Ctrl+N)"><Icon name="edit" /></button></div>
         {NAV.map((t, i) => (
           <button key={t} className={`tab ${t === view.tab ? 'on' : ''}`} aria-current={t === view.tab ? 'page' : undefined} title={`${LABEL[t]} (Ctrl+${i + 1})`} onClick={() => setView({ tab: t })}>
             <Icon name={t as IconName} /><span>{LABEL[t]}</span>{t === 'live' && playing && <i className="dot" aria-label="Happening now" />}
           </button>
         ))}
-        <ChatList s={s} open={view.tab === 'chat'} onOpen={openChat} onHome={() => setView({ tab: 'home' })} onRemove={(chat) => setTrail((t) => forget(t, chat))} />
+        <ChatList s={s} open={view.tab === 'chat'} onOpen={openChat} onHome={newChat} onRemove={(chat) => setTrail((t) => forget(t, chat))} />
         <button className="theme" onClick={toggleTheme} title="Light or dark"><Icon name="contrast" /><span>Light or dark</span></button>
         <OverlaySwitch />
         <AccountButton profile={profile} onOpen={() => setAccount(true)} />
       </nav>
       <main ref={page} className={view.tab === 'chat' ? 'chat-tab' : ''}>
-        {view.tab === 'home' && <Home ask={<HomeAsk s={s} playing={playing} last={profile?.games[0]} onOpen={openChat} />} profile={profile} game={game} draft={draft} arena={arena} ready={s.ready && !s.busy} go={go} onLink={() => setAccount(true)} />}
+        {view.tab === 'home' && <Home ask={<HomeAsk s={s} playing={playing} last={profile?.games[0]} name={profile?.name} onOpen={openChat} />} profile={profile} game={game} draft={draft} arena={arena} ready={s.ready && !s.busy} go={go} onLink={() => setAccount(true)} />}
         {view.tab === 'live' && <Live game={game} draft={draft} rulesPatch={rulesPatch} busy={s.busy || !s.ready} ask={ask} />}
         {view.tab === 'champions' && <Champions view={view} go={go} ask={ask} profile={profile} />}
         {view.tab === 'tiers' && <Tiers view={view} go={go} profile={profile} />}
         {view.tab === 'matches' && <Matches profile={profile} view={view} go={go} ask={ask} onLink={() => setAccount(true)} />}
-        {view.tab === 'chat' && <Chat s={s} view={view} playing={playing} />}
+        {view.tab === 'chat' && <Chat s={s} view={view} playing={playing} onOpen={openChat} />}
       </main>
       {docked && (
         <aside className="ask-panel" aria-label="Ask the AI">
