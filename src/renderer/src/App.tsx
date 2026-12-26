@@ -4,7 +4,6 @@ import { AccountButton, AccountDialog } from './Account'
 import { Chat, ChatList, HomeAsk, useSession } from './Chat'
 import { forget, here, type Place, type Trail, visit } from './history'
 import { Icon, type IconName } from './icons'
-import { LEGAL } from './legal'
 import { MascotButton } from './MascotLibrary'
 import { Champions } from './pages/Champions'
 import { Home } from './pages/Home'
@@ -139,7 +138,6 @@ export function App() {
         <ChatList s={s} open={view.tab === 'chat'} onOpen={openChat} onHome={() => setView({ tab: 'home' })} onRemove={(chat) => setTrail((t) => forget(t, chat))} />
         <button className="theme" onClick={toggleTheme} title="Light or dark"><Icon name="contrast" /><span>Light or dark</span></button>
         <OverlaySwitch />
-        <p className="legal">{LEGAL}</p>
         <AccountButton profile={profile} onOpen={() => setAccount(true)} />
       </nav>
       <main ref={page} className={view.tab === 'chat' ? 'chat-tab' : ''}>

@@ -125,11 +125,13 @@ export function Chat({ s, view, playing, side = false }: { s: Session; view: Vie
 
 /** Your past chats, in the sidebar under the tabs. */
 export function ChatList({ s, open, onOpen, onHome, onRemove }: { s: Session; open: boolean; onOpen(chat: string): void; onHome(): void; onRemove(chat: string): void }) {
+  const [shut, setShut] = useState(() => localStorage.getItem('chats-shut') === '1')
+  const fold = () => setShut((v) => { localStorage.setItem('chats-shut', v ? '0' : '1'); return !v })
   if (!s.list.length) return <div className="chats" />
   return (
-    <section className="chats" aria-label="Chats">
-      <header><h2 className="label">Chats</h2><button className="quiet" onClick={() => { s.fresh(); onHome() }} aria-label="New chat" title="New chat (Ctrl+N)" disabled={s.busy}><Icon name="plus" size={14} /></button></header>
-      <ul>
+    <section className={`chats${shut ? ' shut' : ''}`} aria-label="Chats">
+      <header><h2 className="label"><button className="fold" onClick={fold} aria-expanded={!shut} title={shut ? 'Show chats' : 'Hide chats'}>Chats<Icon name="down" size={12} /></button></h2><button className="quiet" onClick={() => { s.fresh(); onHome() }} aria-label="New chat" title="New chat (Ctrl+N)" disabled={s.busy}><Icon name="plus" size={14} /></button></header>
+      {!shut && <ul>
         <AnimatePresence initial={false}>
           {s.list.map((c) => (
             <motion.li key={c.id} layout="position" exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className={open && c.id === s.id ? 'on' : ''}>
@@ -138,7 +140,7 @@ export function ChatList({ s, open, onOpen, onHome, onRemove }: { s: Session; op
             </motion.li>
           ))}
         </AnimatePresence>
-      </ul>
+      </ul>}
     </section>
   )
 }
