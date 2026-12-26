@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { type Ability, type ChampionPage, type ChampionRow, type Icon as Picture, type Profile, type RankGroup, RANKS, type Rate, type Role, type View } from '../../../shared/types'
+import { type Ability, type ChampionPage, type ChampionRow, type Icon as Picture, type Profile, type RankGroup, RANKS, type Rate, type Role, ROLES, type View } from '../../../shared/types'
 import { CardView, count, Crest, Games, Img, pct, Rank, RANK_LABEL, ROLE, RoleIcon, TierMark, tone } from '../cards/CardView'
 import { Icon } from '../icons'
 import { Menu } from '../Menu'
@@ -176,7 +176,9 @@ function Detail({ view, all, go, ask, profile }: { view: View; all: ChampionRow[
   const back = <button className="quiet" onClick={() => go({ tab: 'champions' })}><Icon name="back" />All champions</button>
   if (error) return <div className="page">{back}<Failed error={error} retry={retry} /></div>
   if (!c) return <div className="page">{back}<p className="muted">Loading {name}…</p></div>
-  const roles = c.roles.includes(c.role) ? c.roles : [c.role, ...c.roles]
+  // Every role is offered: the ones the champion is really played in first, biggest share first.
+  const known = [...new Set([...c.split.map((s) => s.role), ...c.roles])]
+  const roles = [...known, ...ROLES.filter((r) => !known.includes(r))]
   const played = (r: Role) => { const s = c.split.find((x) => x.role === r); return s ? ` ${pct(s.share, 0)}` : '' }
   return (
     <div className={`page ${loading ? 'old' : ''}`}>
