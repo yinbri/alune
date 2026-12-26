@@ -82,10 +82,10 @@ test('closes what was left open, and ignores what was never opened', () => {
 
 test('rates look right from either side, and gaps are in points', () => {
   const shown = (v: string) => { const p = find(run(`<Stat label="a" value={${v}} />`).tree, 'Stat')[0].p; return format({ value: p.value, key: p.value$key, known: true }) }
-  expect(shown('ahri_mid.hardest[0].winRate')).toBe('47.6%')
-  expect(shown('1 - ahri_mid.hardest[0].winRate')).toBe('52.4%')
-  expect(shown('(1 - ahri_mid.hardest[0].winRate)')).toBe('52.4%')
-  expect(shown('ahri_mid.hardest[0].winRate - ahri_mid.winRate')).toBe('−3.4')
+  expect(shown('ahri_mid.hardest[0].winRate')).toBe('47.60%')
+  expect(shown('1 - ahri_mid.hardest[0].winRate')).toBe('52.40%')
+  expect(shown('(1 - ahri_mid.hardest[0].winRate)')).toBe('52.40%')
+  expect(shown('ahri_mid.hardest[0].winRate - ahri_mid.winRate')).toBe('−3.40')
   expect(shown('ahri_mid.hardest[1].games - ahri_mid.hardest[0].games')).toBe('7,127')
 })
 

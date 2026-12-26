@@ -6,13 +6,13 @@ const data: Data = { ahri_mid: { winRate: 0.5, games: 1200, hardest: [{ name: 'A
 const show = (f: string) => format(evaluate(f, data))
 
 test('formulas read looked-up facts and do sums', () => {
-  expect(show('ahri_mid.winRate')).toBe('50.0%')
-  expect(show('ahri_mid.hardest[0].versusAverage')).toBe('−2.4')
-  expect(show('points(ahri_mid.hardest[0].winRate - ahri_mid.winRate)')).toBe('−2.4')
+  expect(show('ahri_mid.winRate')).toBe('50.00%')
+  expect(show('ahri_mid.hardest[0].versusAverage')).toBe('−2.40')
+  expect(show('points(ahri_mid.hardest[0].winRate - ahri_mid.winRate)')).toBe('−2.40')
   expect(show('round((cs + 2) * 20 / 3)')).toBe('53')
   expect(evaluate('0.99', data).known).toBe(false)
   expect(evaluate('ahri_mid.winRate * 100', data).known).toBe(true)
-  expect(fill('She wins {ahri_mid.winRate} of games', data)).toBe('She wins 50.0% of games')
+  expect(fill('She wins {ahri_mid.winRate} of games', data)).toBe('She wins 50.00% of games')
 })
 
 test('formulas can never reach code', () => {
@@ -36,7 +36,7 @@ test('never shows half a tag while an answer streams in', () => {
 })
 
 test('the AI sees facts formatted, without picture links', () => {
-  expect(describeData('x', { icon: 'https://a', winRate: 0.4761, games: 12, kda: 2.34567 })).toBe('Saved as x. {"winRate":"47.6%","games":12,"kda":2.35}')
+  expect(describeData('x', { icon: 'https://a', winRate: 0.4761, games: 12, kda: 2.34567 })).toBe('Saved as x. {"winRate":"47.61%","games":12,"kda":2.35}')
 })
 
 test('the chat check keeps counts and nothing anyone said', async () => {

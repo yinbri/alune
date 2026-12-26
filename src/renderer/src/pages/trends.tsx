@@ -1,6 +1,6 @@
 import { type PointerEvent, useState } from 'react'
 import type { ChampionPage } from '../../../shared/types'
-import { pct, Rank, WinBar } from '../cards/CardView'
+import { pct, Rank, tone, WinBar } from '../cards/CardView'
 
 /** Win rate by how long games last. */
 export function Lengths({ c }: { c: ChampionPage }) {
@@ -9,7 +9,7 @@ export function Lengths({ c }: { c: ChampionPage }) {
   return (
     <section className="card">
       <header><h3>Game length</h3>{c.rank !== 'emerald_plus' && <span className="side"><Rank group="emerald_plus" /></span>}</header>
-      <div className="lengths">{c.lengths.map((l) => <div key={l.from}><span>{name(l)}</span><b>{pct(l.winRate)}</b><WinBar rate={{ winRate: l.winRate }} label={name(l)} /></div>)}</div>
+      <div className="lengths">{c.lengths.map((l) => <div key={l.from}><span>{name(l)}</span><b className={tone(l.winRate)}>{pct(l.winRate)}</b><WinBar rate={{ winRate: l.winRate }} label={name(l)} /></div>)}</div>
     </section>
   )
 }
@@ -28,7 +28,7 @@ function Trend({ label, list, of }: { label: string; list: Point[]; of: 'win' | 
   return (
     <div className="trend">
       <span className="label">{label}</span>
-      <span><strong>{pct(shown[of])}</strong> <span className="muted">patch {shown.patch}</span></span>
+      <span><strong className={of === 'win' ? tone(shown[of]) : ''}>{pct(shown[of])}</strong> <span className="muted">patch {shown.patch}</span></span>
       <div className="plot" onPointerMove={move} onPointerLeave={() => setAt(null)} role="img" aria-label={`${label} by patch: ${list.map((p) => `${p.patch} ${pct(p[of])}`).join(', ')}`}>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points={list.map((p, i) => `${x(i)},${y(p[of])}`).join(' ')} /></svg>
         <i style={{ left: `${x(at ?? last)}%`, top: `${y(shown[of])}%` }} />

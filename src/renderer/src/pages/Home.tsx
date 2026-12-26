@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react'
 import { tagsFor } from '../../../shared/tags'
 import type { Arena, ChampSelect, GameState, Profile, View } from '../../../shared/types'
-import { clock, count, Crest, Img, Kda, pct, WinBar } from '../cards/CardView'
+import { clock, count, Crest, Img, Kda, pct, tone, WinBar } from '../cards/CardView'
 import { rankName } from '../Account'
-import { LEGAL } from '../legal'
 import { RulesPanel } from '../Panels'
 import { Empty, Failed, ROLE_OPTIONS, Segments, Stat, useLoad, useRole } from '../ui'
 import { ago, one, ratio } from './games'
@@ -17,7 +16,7 @@ function Strongest({ go }: { go(v: View): void }) {
       <Segments label="Role" options={ROLE_OPTIONS} value={role} onChange={setRole} />
       {error ? <Failed error={error} retry={retry} /> : (
         <ul className="lines">{(data?.rows ?? []).slice(0, 5).map((r) => (
-          <li key={r.name}><button onClick={() => go({ tab: 'champions', champion: r.name, role })}><Img of={r} size={32} /><b>{r.name}</b><span className="rate"><span>{pct(r.winRate)}</span><WinBar rate={r} label={r.name} /></span></button></li>
+          <li key={r.name}><button onClick={() => go({ tab: 'champions', champion: r.name, role })}><Img of={r} size={32} /><b>{r.name}</b><span className="rate"><span className={tone(r.winRate)}>{pct(r.winRate)}</span><WinBar rate={r} label={r.name} /></span></button></li>
         ))}</ul>
       )}
     </section>
@@ -75,7 +74,6 @@ export function Home({ ask, profile: p, game, draft, arena, ready, go, onLink }:
         </div>}
         <Strongest go={go} />
       </div>
-      <p className="muted legal-small">{LEGAL}</p>
     </div>
   )
 }

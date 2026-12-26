@@ -4,8 +4,9 @@ import type { RankGroup } from '../../../shared/types'
 import type { BuildCard, Card, ChampionsCard, GameCard, Icon, ItemsCard, ItemSet, MatchupCard, OptionsCard, PickChoice, PicksCard, Rate, Role, RunePage, TeamState, TierListCard, WorthCard } from '../../../shared/types'
 import { Icon as Glyph } from '../icons'
 import { Rich } from '../Rich'
+import { abilityOf, usePictures } from '../pictures'
 
-export const pct = (n: number, digits = 1) => `${(n * 100).toFixed(digits)}%`
+export const pct = (n: number, digits = 2) => `${(n * 100).toFixed(digits)}%`
 /** Pick and ban rates come rounded to whole percents. */
 export const share = (n: number) => (n < 0.005 ? '<1%' : pct(n, 0))
 export const TierMark = ({ tier }: { tier: number }) => <span className={`tier-mark t${tier}`}>{tier === 0 ? 'OP' : tier}</span>
@@ -56,7 +57,7 @@ const Set = ({ set, label }: { set: ItemSet; label?: string }) => (
   <div className="set">
     {label !== undefined && <span className="set-label">{label}</span>}
     <span className="icons">{set.items.map((i, n) => <Img key={n} of={i} />)}</span>
-    <span className="set-stats"><b>{pct(set.winRate)}</b> <Games games={set.games} /></span>
+    <span className="set-stats"><b className={tone(set.winRate)}>{pct(set.winRate)}</b> <Games games={set.games} /></span>
   </div>
 )
 
@@ -87,7 +88,7 @@ function Table({ c, title }: { c: ChampionsCard | TierListCard; title: string })
           {c.rows.map((r) => (
             <tr key={r.name}>
               <td><span className="champ"><Img of={r} size={28} />{r.name}</span></td>
-              <td><span className="rate"><b>{pct(r.winRate)}</b><WinBar rate={r} label={r.name} /></span></td>
+              <td><span className="rate"><b className={tone(r.winRate)}>{pct(r.winRate)}</b><WinBar rate={r} label={r.name} /></span></td>
               <td>{share(r.pickRate)}</td><td>{share(r.banRate)}</td><td><TierMark tier={r.tier} /></td>
             </tr>
           ))}
@@ -110,11 +111,15 @@ export const Runes = ({ page }: { page: RunePage }) => (
 )
 
 /** Which ability to level at each level. */
-const SkillPath = ({ order }: { order: string[] }) => (
-  <div className="skill-path" role="img" aria-label={`Level order: ${order.join(', ')}`}>
-    {['Q', 'W', 'E', 'R'].map((k) => <div key={k}><b>{k}</b>{order.map((o, i) => <span key={i} className={o === k ? 'on' : ''}>{o === k && i + 1}</span>)}</div>)}
+function SkillPath({ order, of }: { order: string[]; of: string }) {
+  const pics = usePictures(true)
+  return <div className="skill-path" role="img" aria-label={`Level order: ${order.join(', ')}`}>
+    {['Q', 'W', 'E', 'R'].map((k) => {
+      const icon = abilityOf(pics, `${of} ${k}`)
+      return <div key={k}><b>{icon && <img src={icon.icon} alt="" width={24} height={24} loading="lazy" />}<i>{k}</i></b>{order.map((o, i) => <span key={i} className={o === k ? 'on' : ''}>{o === k && i + 1}</span>)}</div>
+    })}
   </div>
-)
+}
 
 /** Puts this build into League. Hidden in the overlay, since runes are locked once a game starts. */
 function Imports({ c }: { c: BuildCard }) {
@@ -138,15 +143,15 @@ function Imports({ c }: { c: BuildCard }) {
 const Build = ({ c }: { c: BuildCard }) => (
   <Frame title={<span className="champ"><Img of={c.champion} size={36} />{c.champion.name}{c.against && ` into ${c.against.name}`}</span>} side={<RoleTag role={c.role} />} meta={c}>
     <Imports c={c} />
-    {c.runes && <div className="runes">{c.runes.page ? <Runes page={c.runes.page} /> : <p><b>{c.runes.names[0]}</b> · {c.runes.names.slice(1).join(' · ')}</p>}<p className="muted">{pct(c.runes.winRate)} · <Games games={c.runes.games} /></p></div>}
-    {c.skillOrder.length > 0 && <div className="skills"><p><b>Max</b> {c.skillOrder.join(' → ')}</p>{c.skillPath && <SkillPath order={c.skillPath.order} />}</div>}
+    {c.runes && <div className="runes">{c.runes.page ? <Runes page={c.runes.page} /> : <p><b>{c.runes.names[0]}</b> · {c.runes.names.slice(1).join(' · ')}</p>}<p className="muted"><span className={tone(c.runes.winRate)}>{pct(c.runes.winRate)}</span> · <Games games={c.runes.games} /></p></div>}
+    {c.skillOrder.length > 0 && <div className="skills"><p><b>Max</b> {c.skillOrder.join(' → ')}</p>{c.skillPath && <SkillPath order={c.skillPath.order} of={c.champion.name} />}</div>}
     {c.spells && c.spells.icons.length > 0 && <Set set={{ ...c.spells, items: c.spells.icons, pickRate: 0 }} label="Spells" />}
     {c.starter && <Set set={c.starter} label="Start" />}
     {c.boots && <Set set={c.boots} label="Boots" />}
     {c.core.map((s, i) => <Set key={i} set={s} label={i ? '' : 'Core'} />)}
     {c.later.map((l) => (
       <div className="set" key={l.slot}><span className="set-label" title="Later items look stronger because only games that last, often won ones, reach them.">{l.slot}</span>
-        <span className="later">{l.options.map((o, i) => <span key={i} title={`${count(o.games)} games`}>{o.items.map((x, n) => <Img key={n} of={x} size={28} />)} {o.games < SMALL_SAMPLE ? <em className="muted">{count(o.games)} games</em> : pct(o.winRate, 0)}</span>)}</span>
+        <span className="later">{l.options.map((o, i) => <span key={i} title={`${count(o.games)} games`}>{o.items.map((x, n) => <Img key={n} of={x} size={28} />)} {o.games < SMALL_SAMPLE ? <em className="muted">{count(o.games)} games</em> : <span className={tone(o.winRate)}>{pct(o.winRate, 0)}</span>}</span>)}</span>
       </div>
     ))}
   </Frame>

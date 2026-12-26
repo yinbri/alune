@@ -9,8 +9,8 @@
   const $h = (type, props, ...kids) => new El(type, props, kids)
   const $v = (x, key) => (typeof x === 'number' && key ? new Num(x, key) : x)
   const number = (x) => typeof x === 'number' && Number.isFinite(x)
-  const percent = (x) => (number(x) ? `${(x * 100).toFixed(1)}%` : '–')
-  const points = (x) => (number(x) ? `${x < 0 ? '−' : '+'}${Math.abs(x * 100).toFixed(1)}` : '–')
+  const percent = (x) => (number(x) ? `${(x * 100).toFixed(2)}%` : '–')
+  const points = (x) => (number(x) ? `${x < 0 ? '−' : '+'}${Math.abs(x * 100).toFixed(2)}` : '–')
 
   let states = new Map(), handlers = new Map(), current = null, dirty = false, nodes = 0, errors = []
   const slot = (make) => {

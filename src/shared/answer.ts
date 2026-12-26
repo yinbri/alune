@@ -131,8 +131,8 @@ export function format(v: Value): string {
   const x = v.value
   if (typeof x === 'string') return x
   if (typeof x !== 'number') return '–'
-  if (isPercent(v.key)) return `${(x * 100).toFixed(1)}%`
-  if (v.key === 'versusAverage') return `${x < 0 ? '−' : '+'}${Math.abs(x * 100).toFixed(1)}`
+  if (isPercent(v.key)) return `${(x * 100).toFixed(2)}%`
+  if (v.key === 'versusAverage') return `${x < 0 ? '−' : '+'}${Math.abs(x * 100).toFixed(2)}`
   return x.toLocaleString('en-US', { maximumFractionDigits: Math.abs(x) < 100 ? 1 : 0 })
 }
 /** Fills in the {formulas} in a piece of text. */

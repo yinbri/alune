@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { type Icon as Picture, type Profile, type Rate, type Role, ROLES, type TierRow, type View } from '../../../shared/types'
-import { count, Img, pct, ROLE, RoleIcon, share, TierMark, WinBar } from '../cards/CardView'
+import { count, Img, pct, ROLE, RoleIcon, share, TierMark, tone, WinBar } from '../cards/CardView'
 import { Icon } from '../icons'
 import { Failed, Page, ROLE_OPTIONS, Segments, useLoad, useRole } from '../ui'
 
@@ -42,7 +42,7 @@ function Groups({ rows, open }: { rows: Row[]; open(r: Row): void }) {
   return [0, 1, 2, 3, 4, 5].map((tier) => ({ tier, list: rows.filter((r) => r.tier === tier) })).filter((g) => g.list.length).map(({ tier, list }) => (
     <section className="card tier-group" key={tier}>
       <header><h2><TierMark tier={tier} /><span className="sr">Tier {tier === 0 ? 'OP' : tier}</span></h2></header>
-      <ul>{list.map((r) => <li key={r.name + r.role}><button onClick={() => open(r)} title={`${r.name} ${ROLE[r.role]}: ${pct(r.winRate)} over ${count(r.games)} games`}><Img of={r} size={48} /><span>{r.name}</span><b>{pct(r.winRate)}</b></button></li>)}</ul>
+      <ul>{list.map((r) => <li key={r.name + r.role}><button onClick={() => open(r)} title={`${r.name} ${ROLE[r.role]}: ${pct(r.winRate)} over ${count(r.games)} games`}><Img of={r} size={48} /><span>{r.name}</span><b className={tone(r.winRate)}>{pct(r.winRate)}</b></button></li>)}</ul>
     </section>
   ))
 }
@@ -62,7 +62,7 @@ export function Tiers({ view, go, profile }: { view: View; go(v: View): void; pr
   const mine = new Map((profile?.champions ?? []).map((c) => [c.name, c]))
   const by = (key: Key) => setSort((s) => ({ key, down: s.key === key ? !s.down : key !== 'place' }))
   const open = (r: Row) => go({ tab: 'champions', champion: r.name, role: r.role })
-  const cell = (r: Row, k: Key) => (k === 'place' ? <TierMark tier={r.tier} /> : k === 'winRate' ? <span className="rate"><b>{pct(r.winRate)}</b><WinBar rate={r} label={r.name} /></span>
+  const cell = (r: Row, k: Key) => (k === 'place' ? <TierMark tier={r.tier} /> : k === 'winRate' ? <span className="rate"><b className={tone(r.winRate)}>{pct(r.winRate)}</b><WinBar rate={r} label={r.name} /></span>
     : k === 'games' ? short(r.games) : k === 'kda' ? r.kda?.toFixed(1) ?? '–' : share(r[k]))
   return (
     <Page title="Tier list" side={<Segments label="Role" options={[{ id: 'all', label: 'All' }, ...ROLE_OPTIONS]} value={role} onChange={(r) => { if (r === 'all') return go({ tab: 'tiers', all: true }); setSaved(r); go({ tab: 'tiers', role: r }) }} />}>

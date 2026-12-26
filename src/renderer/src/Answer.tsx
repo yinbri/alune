@@ -2,37 +2,20 @@ import { createContext, type ReactNode, useContext, useEffect, useMemo, useRef, 
 import { type Attr, type Data, evaluate, fill, format, type Node, parseAnswer, type Tag, trimUnfinished, type Value } from '../../shared/answer'
 import { compile } from '../../shared/jsx'
 import type { Message, Pictures } from '../../shared/types'
-import { CardView, count, Img, pct, SMALL_SAMPLE, WinBar } from './cards/CardView'
+import { CardView, count, Img, pct, SMALL_SAMPLE, tone, WinBar } from './cards/CardView'
 import { Drawn } from './jsx/Drawn'
 import { Text } from './Text'
 import { Segments } from './ui'
+import { abilityOf, usePictures } from './pictures'
+export { abilityOf }
 
 export type Entry = Record<string, unknown> & { name?: unknown; icon?: unknown }
 export const isEntry = (x: unknown): x is Entry => typeof x === 'object' && x !== null && !Array.isArray(x)
 
-let loading: Promise<Pictures> | undefined
 export const Pics = createContext<Pictures | null>(null)
-/** Loaded once, and only when an answer needs it. */
-function usePictures(needed: boolean) {
-  const [pics, setPics] = useState<Pictures | null>(null)
-  useEffect(() => {
-    if (!needed) return
-    let current = true
-    loading ??= window.companion.pictures().catch((e) => { loading = undefined; throw e })
-    loading.then((p) => { if (current) setPics(p) }, () => {})
-    return () => { current = false }
-  }, [needed])
-  return pics
-}
 /** A champion or item in the middle of a sentence. Falls back to the name alone. */
 export type MentionKind = 'champ' | 'item' | 'ability' | 'rune' | 'spell'
 const LISTS = { champ: 'champions', item: 'items', rune: 'runes', spell: 'spells' } as const
-/** An ability is named by its champion and key, as in "Ahri Q". */
-export function abilityOf(pics: Pictures | null, name: string) {
-  const m = /^(.+?)\s+(passive|[pqwer])$/i.exec(name.trim())
-  const kit = m && pics?.abilities && Object.hasOwn(pics.abilities, m[1]!.toLowerCase()) ? pics.abilities[m[1]!.toLowerCase()] : undefined
-  return kit?.['PQWER'.indexOf(m![2]![0]!.toUpperCase())]
-}
 export function Mention({ kind, name }: { kind: MentionKind; name: string }) {
   const pics = useContext(Pics)
   const list = kind === 'ability' ? undefined : pics?.[LISTS[kind]]
@@ -175,7 +158,7 @@ function Blocked({ n, path, s }: { n: Tag; path: string; s: Shared }): ReactNode
     }
     case 'pick': {
       const as = named(n.attrs.as), rows = list(n.attrs.of, data).slice(0, 8), at = typeof s.vars[as] === 'number' ? (s.vars[as] as number) : 0
-      return <div className="a-pick"><div className="a-choices">{rows.map((r, i) => <button key={i} aria-pressed={i === at} onClick={() => s.set(as, i)}><Name e={r} size={36} />{typeof r.winRate === 'number' && <span className="muted">{pct(r.winRate)}</span>}</button>)}</div>{inside}</div>
+      return <div className="a-pick"><div className="a-choices">{rows.map((r, i) => <button key={i} aria-pressed={i === at} onClick={() => s.set(as, i)}><Name e={r} size={36} />{typeof r.winRate === 'number' && <span className={tone(r.winRate)}>{pct(r.winRate)}</span>}</button>)}</div>{inside}</div>
     }
     case 'slider': {
       const r = slider(n)

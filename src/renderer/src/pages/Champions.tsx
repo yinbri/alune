@@ -27,7 +27,7 @@ function Grid({ all, go }: { all: ChampionRow[]; go(v: View): void }) {
   )
 }
 
-const signed = (n: number) => `${n < 0 ? '−' : '+'}${Math.abs(n * 100).toFixed(1)}`
+const signed = (n: number) => `${n < 0 ? '−' : '+'}${Math.abs(n * 100).toFixed(2)}`
 
 const ORDERS = [{ id: 'hard', label: 'Hardest' }, { id: 'easy', label: 'Easiest' }, { id: 'delta', label: 'Best delta' }, { id: 'common', label: 'Most played' }] as const
 /** Fewer games than this and the win rate is mostly luck, so it isn't called hard or easy. */
@@ -51,7 +51,7 @@ function Matchups({ c, onPick }: { c: ChampionPage; onPick(name: string): void }
       {list.length ? <ul className="lines">{list.slice(0, open ? undefined : FIRST).map((m) => {
         const told = m.delta === undefined ? `Compared with ${c.champion.name}’s average of ${pct(usual)}`
           : `Champions usually win ${pct(m.winRate - m.delta)} into ${m.name}. ${c.champion.name} wins ${pct(m.winRate)}, so Δ1 is ${signed(m.delta)}.${m.normal === undefined ? '' : ` Take off ${c.champion.name}’s own ${signed(m.delta - m.normal)} edge and Δ2 is ${signed(m.normal)}.`}`
-        return <li key={m.name}><button onClick={() => onPick(m.name)} title={told}><Img of={m} size={32} /><span className="two"><b>{m.name}</b><Games games={m.games} /></span><span className="end two"><b>{pct(m.winRate)}</b>
+        return <li key={m.name}><button onClick={() => onPick(m.name)} title={told}><Img of={m} size={32} /><span className="two"><b>{m.name}</b><Games games={m.games} /></span><span className="end two"><b className={tone(m.winRate)}>{pct(m.winRate)}</b>
           {m.delta === undefined ? <span className="muted">{signed(m.winRate - usual)}</span> : <span className="muted">Δ1 <span className={tone(0.5 + m.delta)}>{signed(m.delta)}</span>{m.normal !== undefined && <> · Δ2 <span className={tone(0.5 + m.normal)}>{signed(m.normal)}</span></>}</span>}</span></button></li>
       })}</ul> : <p className="muted">OP.GG has no matchups for this role yet.</p>}
       {list.length > FIRST && <button className="quiet" onClick={() => setOpen(!open)}>{open ? 'Show fewer' : `Show all ${list.length}`}</button>}
@@ -70,7 +70,7 @@ function Mates({ c, other, best, onPick }: { c: ChampionPage; other: Role; best:
         <ul className={`lines ${loading ? 'old' : ''}`}>{(best ? [...data.filter((m) => m.games >= ENOUGH), ...data.filter((m) => m.games < ENOUGH)].slice(0, 12).sort((a, b) => Number(b.games >= ENOUGH) - Number(a.games >= ENOUGH) || b.winRate - a.winRate) : data).slice(0, 6).map((m) => {
           const off = c.laneWinRate === null ? null : m.winRate - c.laneWinRate
           return <li key={m.name}><button onClick={() => onPick(m.name, other)} title={off === null ? undefined : `${c.champion.name} wins ${pct(m.winRate)} with ${m.name}, ${signed(off)} against their usual ${pct(c.laneWinRate!)}`}><Img of={m} size={32} /><span className="two"><b>{m.name}</b><Games games={m.games} /></span>
-            <span className="end two"><b>{pct(m.winRate)}</b>{off !== null && <span className={m.games >= ENOUGH ? tone(0.5 + off) : 'muted'}>{signed(off)}</span>}</span></button></li>
+            <span className="end two"><b className={tone(m.winRate)}>{pct(m.winRate)}</b>{off !== null && <span className={m.games >= ENOUGH ? tone(0.5 + off) : 'muted'}>{signed(off)}</span>}</span></button></li>
         })}</ul>
       ) : <p className="muted">Not enough games yet.</p>}
     </div>
@@ -189,7 +189,7 @@ function Detail({ view, all, go, ask, profile }: { view: View; all: ChampionRow[
       {c.stats ? (
         <div className="stats">
           {c.place && <Stat label="Tier" value={<TierMark tier={c.place.tier} />} note={<>#{c.place.rank} of {c.place.of}{rank !== 'emerald_plus' && <> in <Rank group="emerald_plus" /></>} <Moved by={c.place.moved} /></>} />}
-          <Stat label="Win rate" value={pct(c.stats.winRate)} note={`${count(c.stats.games)} games`} />
+          <Stat label="Win rate" value={<span className={tone(c.stats.winRate)}>{pct(c.stats.winRate)}</span>} note={`${count(c.stats.games)} games`} />
           <Stat label="Pick rate" value={pct(c.stats.pickRate)} /><Stat label="Ban rate" value={pct(c.stats.banRate)} /><Stat label="KDA" value={c.stats.kda.toFixed(2)} />
           {you && <Stat label="You" value={`${you.wins}W ${you.games - you.wins}L`} note={`${((you.kills + you.assists) / Math.max(1, you.deaths)).toFixed(1)} KDA · ${you.csPerMinute.toFixed(1)} CS/min`} />}
         </div>
