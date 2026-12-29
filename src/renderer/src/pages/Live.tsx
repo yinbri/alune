@@ -80,7 +80,7 @@ function ArenaGame({ g, icons, busy, ask }: { g: GameState & { arena: NonNullabl
   )
 }
 
-export function Live({ game: g, draft, rulesPatch, busy, ask }: { game: GameState | null; draft: ChampSelect | null; rulesPatch: string; busy: boolean; ask(text: string, v: View): void }) {
+export function Live({ game: g, draft, rulesPatch, busy, ask, go }: { go(v: View): void; game: GameState | null; draft: ChampSelect | null; rulesPatch: string; busy: boolean; ask(text: string, v: View): void }) {
   const { data } = useLoad(() => window.companion.champions(), 'all')
   const icons = new Map((data ?? []).map((c) => [c.name, c]))
   if (g?.arena) return <ArenaGame g={{ ...g, arena: g.arena }} icons={icons} busy={busy} ask={(q) => ask(q, { tab: 'live' })} />
@@ -95,7 +95,7 @@ export function Live({ game: g, draft, rulesPatch, busy, ask }: { game: GameStat
       </div>
     </Page>
   )
-  if (draft) return <Page title="Champ select"><Draft c={draft} /></Page>
+  if (draft) return <Page title="Champ select"><Draft c={draft} go={go} /></Page>
   return (
     <Page title="Live game">
       <Empty title="You’re not in a game">This page opens by itself in champ select. Use Borderless to see the overlay in game.</Empty>
